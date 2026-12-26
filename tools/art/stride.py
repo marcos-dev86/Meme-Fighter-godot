@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Ciclo de andar com as duas pernas se mexendo (Dogge, Soldado, Gadigago e Ninja).
+"""Ciclo de andar com as duas pernas se mexendo (Dogge, Soldado, Gadigago, Ninja, Tank, Dog King, Troll Face e Poseidon).
 
-Nos quadros originais desses quatro a mesma perna fica sempre na frente. Aqui o
+Nos quadros originais deles uma perna quase não sai do lugar. Aqui o
 tronco vem de um walk original e a perna é recortada dele e usada duas vezes:
 de perto e de longe (mais escura), meio ciclo atrasada.
 Saída: assets/sprites-v2-extra/<personagem>/stride_0..stride_9.png.
@@ -16,7 +16,7 @@ from scipy.ndimage import binary_dilation, distance_transform_edt, label
 
 from extra_frames import warp
 from rig import Rig
-from rig_data import RIGS
+from rig_data import DOGKING_WALK, RIGS
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "assets/sprites-v2"
@@ -244,11 +244,169 @@ GADIGAGO = {
     "canvas": "walk2", "shift": 78,
 }
 
-CHARACTERS = {"dogge": DOGGE, "soldier": SOLDIER, "gadigago": GADIGAGO}
+# ---------------------------------------------------------------- Tank (walk1.png)
+def tank_torso(img, phase):
+    """Tudo acima do quadril mais a bacia com a faixa laranja; os punhos balançam."""
+    keep = mask_of(img.shape, [(46, 137), (114, 137), (106, 146), (94, 153), (74, 156), (62, 153), (50, 144)])
+    keep[:138] = True
+    swing = 5.0 * np.cos(2 * np.pi * phase)
+    return warp(cut(img, keep), [(22, 108, swing, 0), (40, 100, swing * 0.6, 0), (155, 110, -swing, 0), (146, 100, -swing * 0.6, 0)],
+                [(105, 45), (125, 90), (70, 80), (95, 125), (80, 150)])
+
+
+TANK = {
+    "source": "walk1",
+    "hip": (95.0, 145.0),
+    "thigh_knee": (118.0, 158.0), "shin_knee": (118.0, 158.0), "shin_ankle": (108.0, 183.0), "foot_ankle": (108.0, 183.0),
+    "thigh": [(84, 141), (102, 136), (116, 140), (130, 150), (134, 160), (126, 168), (114, 168), (100, 160), (86, 152)],
+    "shin": [(104, 154), (128, 154), (132, 164), (126, 172), (124, 184), (100, 186), (98, 178), (104, 170)],
+    "foot": [(94, 179), (122, 178), (128, 182), (140, 186), (140, 199), (90, 199), (90, 188)],
+    "torso": tank_torso,
+    "far_hip": (-8.0, -2.0),
+    "near_tint": None,
+    "far_tint": {"thigh": (0.74, 0.7, 0.7), "shin": (0.74, 0.7, 0.7), "foot": (0.74, 0.7, 0.7)},
+    "center": 2.0, "ground": 183.0, "stride": 29.0, "lift": 12.0, "bob": 3.0, "arm_top": 0,
+    # Moldura larga o bastante para o apoio ficar no mesmo lugar do walk2.
+    "width": 292,
+}
+
+# ---------------------------------------------------------------- Troll Face (walk5.png)
+def troll_torso(img, phase):
+    """Cabeça, braços e espinha do original; as mãos balançam ao contrário das pernas."""
+    keep = mask_of(img.shape, [(54, 138), (76, 138), (70, 146), (62, 148)])
+    keep[:139] = True
+    swing = 6.0 * np.cos(2 * np.pi * phase)
+    return warp(cut(img, keep), [(38, 108, swing, 0), (52, 96, swing * 0.5, 0), (106, 112, -swing, 0), (96, 118, -swing * 0.5, 0)],
+                [(85, 30), (80, 90), (68, 125), (65, 140)])
+
+
+TROLL_FACE = {
+    "source": "walk5",
+    "hip": (67.0, 140.0),
+    "thigh_knee": (93.0, 163.0), "shin_knee": (93.0, 163.0), "shin_ankle": (102.0, 182.0), "foot_ankle": (102.0, 182.0),
+    "thigh": [(58, 138), (72, 132), (80, 142), (100, 156), (104, 166), (92, 172), (80, 162), (66, 152)],
+    "shin": [(86, 156), (102, 160), (108, 174), (112, 184), (100, 190), (92, 188), (86, 170)],
+    "foot": [(92, 180), (104, 176), (110, 170), (122, 170), (123, 184), (112, 197), (96, 199), (90, 192)],
+    "torso": troll_torso,
+    "far_hip": (-4.0, -1.0), "hip_radius": 9,
+    "near_tint": None,
+    "far_tint": {"thigh": (0.62, 0.62, 0.62), "shin": (0.62, 0.62, 0.62), "foot": (0.62, 0.62, 0.62)},
+    "center": -2.0, "ground": 182.0, "stride": 32.0, "lift": 14.0, "bob": 4.0, "arm_top": 0,
+    # O walk2, que dá o apoio no jogo, tem o desenho mais à direita da moldura.
+    "canvas": "walk2", "shift": 80,
+}
+
+CHARACTERS = {"dogge": DOGGE, "soldier": SOLDIER, "gadigago": GADIGAGO, "tank": TANK, "troll_face": TROLL_FACE}
 
 # O Ninja anda agachado, com os pés afastados: cada perna dá o seu passo sem cruzar com a outra.
 # Usa o mesmo boneco de recorte do pulo (rig_data.NINJA), tirado da guarda.
-RIG_WALKS = {"ninja": {"stride": 12.0, "lift": 12.0, "arm": 7.0}}
+# O Dog King tem as pernas quase todas sob a capa: só os pés deslizam e a capa balança.
+RIG_WALKS = {"ninja": {"stride": 12.0, "lift": 12.0, "arm": 7.0},
+             "dogking": {"rig": DOGKING_WALK, "stride": 9.0, "lift": 8.0, "cape": 4.0}}
+
+
+# ---------------------------------------------------------------- Poseidon (idle.png)
+# Os quatro walks originais desenham o Poseidon menor e mais baixo que o parado. O ciclo novo sai
+# do idle: cada pata dá o seu passo, o corpo quica e os punhos balançam ao contrário.
+POSEIDON = {
+    "source": "idle",
+    "pad": 16,
+    "near": {"thigh": [(108, 160), (124, 155), (139, 165), (141, 184), (128, 191), (112, 188), (103, 177)],
+             "shin": [(101, 179), (115, 174), (129, 181), (129, 196), (121, 206), (113, 216), (88, 217), (72, 214),
+                      (84, 199), (97, 190)],
+             "foot": [(66, 210), (84, 208), (114, 209), (114, 223), (105, 230), (84, 230), (70, 227), (62, 222)],
+             "hip": (125, 165), "knee": (115, 187), "ankle": (96, 214), "home": 102, "stride": 16.0, "lift": 13.0},
+    "far": {"thigh": [(162, 160), (177, 158), (192, 172), (193, 186), (180, 187), (167, 177)],
+            "shin": [(178, 176), (193, 173), (201, 186), (199, 192), (207, 200), (207, 214), (182, 216), (175, 208),
+                     (174, 192), (182, 188)],
+            "foot": [(172, 209), (192, 207), (208, 209), (226, 215), (226, 225), (205, 225), (190, 219), (172, 222)],
+            "hip": (171, 165), "knee": (188, 183), "ankle": (192, 213), "home": 186, "stride": 15.0, "lift": 12.0},
+    "fist": [(72, 139), (96, 141), (105, 153), (102, 169), (108, 177), (101, 188), (83, 190), (73, 178), (76, 162),
+             (69, 150)],
+    # Atrás das peças recortadas fica a sombra escura do próprio corpo.
+    "behind": [[(104, 150), (146, 150), (142, 176), (126, 184), (104, 178), (100, 164)],
+               [(150, 150), (178, 150), (186, 168), (172, 180), (156, 174)],
+               [(62, 130), (112, 126), (112, 182), (80, 190), (62, 180)]],
+}
+
+
+def two_bones(leg, hip, ankle):
+    """Cinemática inversa com o joelho para a frente; a perna estica um pouco se precisar."""
+    upper = np.linalg.norm(np.subtract(leg["knee"], leg["hip"]))
+    lower = np.linalg.norm(np.subtract(leg["ankle"], leg["knee"]))
+    reach = ankle - hip
+    dist = np.linalg.norm(reach)
+    scale = max(1.0, dist / (upper + lower - 0.5))
+    upper, lower = upper * scale, lower * scale
+    bend = np.arccos(np.clip((upper ** 2 + dist ** 2 - lower ** 2) / (2 * upper * dist), -1, 1))
+    angle = direction(reach) - bend
+    return hip + upper * np.array((np.cos(angle), np.sin(angle)))
+
+
+def beast_leg(leg, parts, phase, bob, pad, size):
+    """Uma pata num ponto do ciclo: metade apoiada indo para trás, metade no ar voltando."""
+    forward, lift = step(leg, phase)
+    offset = np.array((pad, pad))
+    hip = np.array(leg["hip"], float) + offset + bob
+    ankle = np.array((leg["home"] + forward, leg["ankle"][1] - lift), float) + offset
+    knee = two_bones(leg, hip, ankle)
+    move = lambda point: tuple(np.add(point, offset))
+    tilt = np.radians(12) * np.sin(2 * np.pi * (phase - 0.5) / 0.5) if phase >= 0.5 else 0.0
+    canvas = Image.new("RGBA", size)
+    for layer in (stretch(parts["thigh"], move(leg["hip"]), move(leg["knee"]), hip, knee, 1.0),
+                  stretch(parts["shin"], move(leg["knee"]), move(leg["ankle"]), knee, ankle, 1.0),
+                  place(parts["foot"], move(leg["ankle"]), ankle, tilt)):
+        canvas.alpha_composite(layer)
+    return canvas
+
+
+def build_beast_walk(char, force):
+    cfg = POSEIDON
+    pad = cfg["pad"]
+    source = np.array(Image.open(SRC / char / f"{cfg['source']}.png").convert("RGBA"))
+    img = np.pad(source, ((pad, pad), (pad, pad), (0, 0)))
+    shape = lambda polygon: mask_of(img.shape, [(x + pad, y + pad) for x, y in polygon])
+    fist_mask = shape(cfg["fist"])
+    fist = cut(img, fist_mask)
+    taken = fist_mask.copy()
+    legs = {}
+    for side in ("near", "far"):
+        legs[side] = {}
+        for name in ("thigh", "shin", "foot"):
+            mask = shape(cfg[side][name])
+            taken |= mask
+            legs[side][name] = cut(img, mask & ~fist_mask)
+    torso = cut(img, ~taken & (img[..., 3] > 0))
+    # A cor escura mais usada do sprite, fora o preto do contorno, fecha o fundo das peças.
+    values, counts = np.unique(img[img[..., 3] > 250][:, :3], axis=0, return_counts=True)
+    dark = (values.sum(1) > 40) & (values.sum(1) < 130)
+    shade = (*values[dark][counts[dark].argmax()], 255)
+    back = np.zeros_like(img)
+    for polygon in cfg["behind"]:
+        back[shape(polygon) & (torso[..., 3] < 100) & (img[..., 3] > 100)] = shade
+    size = (img.shape[1], img.shape[0])
+    folder = OUT / char
+    folder.mkdir(parents=True, exist_ok=True)
+    at = lambda x, y, dx, dy: (x + pad, y + pad, dx, dy)
+    for index in range(FRAMES):
+        path = folder / f"stride_{index}.png"
+        if path.exists() and not force:
+            continue
+        phase = index / FRAMES
+        turn = 2 * np.pi * phase
+        bob = np.array((0.0, -round(4.0 * abs(np.sin(turn)))))
+        swing = np.cos(turn)
+        upper = warp(torso, [at(208, 158, 7 * swing, -2 * abs(swing)), at(12, 178, 0, 4 * np.sin(2 * turn)),
+                             at(60, 145, 0, 2 * np.sin(2 * turn - 1)), at(180, 40, 1.5 * np.sin(2 * turn), 0)],
+                     [(x + pad, y + pad) for x, y in ((135, 90), (130, 140), (170, 120), (90, 125), (150, 170))])
+        # Fundo escuro, pata de longe, corpo, pata de perto e o punho na frente de tudo.
+        canvas = place(back, (0, 0), bob, 0.0)
+        canvas.alpha_composite(beast_leg(cfg["far"], legs["far"], (phase + 0.5) % 1.0, bob, pad, size))
+        canvas.alpha_composite(place(upper, (0, 0), bob, 0.0))
+        canvas.alpha_composite(beast_leg(cfg["near"], legs["near"], phase, bob, pad, size))
+        canvas.alpha_composite(place(fist, (0, 0), bob + np.array((round(-7 * swing), round(-3 * abs(swing)))), 0.0))
+        # A folga fica só em cima: o jogo apoia no chão a última linha da imagem.
+        close_outline(canvas).crop((0, 0, size[0], pad + source.shape[0])).save(path, optimize=True)
 
 
 def step(cfg, phase):
@@ -261,7 +419,7 @@ def step(cfg, phase):
 
 def build_rig_walk(char, force):
     cfg = RIG_WALKS[char]
-    spec = RIGS[char]
+    spec = cfg.get("rig", RIGS[char])
     rig = Rig(np.array(Image.open(SRC / char / f"{spec['source']}.png").convert("RGBA")), spec)
     folder = OUT / char
     folder.mkdir(parents=True, exist_ok=True)
@@ -271,7 +429,12 @@ def build_rig_walk(char, force):
             continue
         phase = index / FRAMES
         frame = {"torso": (0, 0, -2.0 * abs(np.sin(2 * np.pi * phase))),
-                 "front_arm": (cfg["arm"] * np.cos(2 * np.pi * phase), 0, 0)}
+                 "front_arm": (cfg.get("arm", 0.0) * np.cos(2 * np.pi * phase), 0, 0)}
+        if "cape" in cfg:
+            sway, turn = cfg["cape"], 2 * np.pi * phase
+            frame["warp"] = [(20, 140, sway * np.sin(turn), sway * np.cos(turn)),
+                             (24, 172, sway * np.sin(turn - 1), sway * np.cos(turn - 1)),
+                             (60, 110, sway * 0.4 * np.sin(turn + 1), sway * 0.4 * np.cos(turn + 1))]
         for side, offset in (("front", 0.0), ("back", 0.5)):
             x, lift = step(cfg, (phase + offset) % 1.0)
             # Agachado, a perna desliza inteira: girar um apoio tão aberto faria o corpo pular.
@@ -298,6 +461,9 @@ def ground_shadow(cfg, img, ankles):
 
 
 def build(char, force):
+    if char == "poseidon":
+        build_beast_walk(char, force)
+        return
     if char in RIG_WALKS:
         build_rig_walk(char, force)
         return
@@ -355,10 +521,14 @@ def build(char, force):
             moved.alpha_composite(frame.crop((0, 0, min(frame.width, moved.width - cfg["shift"]), frame.height)),
                                   (cfg["shift"], 0))
             frame = moved
+        if "width" in cfg:
+            wide = Image.new("RGBA", (cfg["width"], frame.height))
+            wide.paste(frame, (0, 0))
+            frame = wide
         frame.save(path, optimize=True)
 
 
 if __name__ == "__main__":
-    for name in [a for a in sys.argv[1:] if a != "--force"] or [*CHARACTERS, *RIG_WALKS]:
+    for name in [a for a in sys.argv[1:] if a != "--force"] or [*CHARACTERS, *RIG_WALKS, "poseidon"]:
         build(name, "--force" in sys.argv)
         print(name, "ok")

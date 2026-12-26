@@ -61,7 +61,7 @@ const PROFILE_AVATAR_PRICES := {
 	"dogge": 0, "gadigago": 0, "orc": 25, "soldier": 25, "dogking": 30, "tank": 25,
 	"ninja": 30, "mystic": 30, "green_dragon": 30, "ice_dragon": 30, "shadow_dragon": 35,
 	"troll_face": 25, "cara_tranquilo": 25, "sahur": 25, "sahur_god": 40, "sahur_evil": 40,
-	"poseidon": 40, "npc_bento": 8, "npc_marina": 8, "npc_croupier": 12,
+	"poseidon": 40, "sea_beast": 35, "npc_bento": 8, "npc_marina": 8, "npc_croupier": 12,
 	"npc_maximilian": 8, "npc_iracema": 8, "npc_zeca": 8, "npc_barqueiro": 8,
 	"npc_mercador_gelo": 8, "npc_iara": 8, "npc_brasa": 10, "npc_rocha": 10,
 	"npc_guardiao_pedra": 10, "npc_npc_padrao": 8, "npc_garoto_sombrio": 10,
@@ -1446,6 +1446,12 @@ func _profile_find_definition(definitions: Array, id: String) -> Dictionary:
 			return definition as Dictionary
 	return {}
 
+## Avatar de lutador pede o lutador liberado; o do Sea Beast, que não é jogável, pede o chefe vencido.
+func _profile_avatar_locked(id: String) -> bool:
+	if id == "sea_beast":
+		return not (ProfileData.get_value("sets") as Dictionary).get("bosses", []).has("boss_sea_beast")
+	return FIGHTERS.has(id) and not ProfileData.is_fighter_unlocked(id)
+
 func _profile_avatar_price(id: String) -> int:
 	return int(PROFILE_AVATAR_PRICES.get(id, 8))
 
@@ -1480,7 +1486,7 @@ func _profile_commit_pick() -> void:
 		return
 	var kind := str(profile_look_pick.get("kind", ""))
 	var id := str(profile_look_pick.get("id", ""))
-	if kind == "avatar" and FIGHTERS.has(id) and not ProfileData.is_fighter_unlocked(id):
+	if kind == "avatar" and _profile_avatar_locked(id):
 		profile_look_message = _t("look_locked_fighter")
 		_render()
 		return
@@ -1824,7 +1830,7 @@ func _draw_profile_look(parent: Control) -> void:
 		elif ProfileData.owns_profile_item(kind, id):
 			action_label = _t("look_equip")
 			action_disabled = false
-		elif kind == "avatar" and FIGHTERS.has(id) and not ProfileData.is_fighter_unlocked(id):
+		elif kind == "avatar" and _profile_avatar_locked(id):
 			action_label = _t("look_locked_fighter")
 		else:
 			action_label = "%s · %d 💎" % [_t("look_buy"), _profile_item_price(kind, id)]
@@ -1855,12 +1861,12 @@ func _draw_profile_look(parent: Control) -> void:
 				if filename.get_extension().to_lower() != "png":
 					continue
 				var avatar_id := filename.get_basename()
-				var is_fighter := FIGHTERS.has(avatar_id)
+				var is_fighter := FIGHTERS.has(avatar_id) or STORY_BOSSES.has(avatar_id)
 				if profile_look_category == "fighters" and not is_fighter:
 					continue
 				if profile_look_category == "npcs" and is_fighter:
 					continue
-				_add_profile_look_tile(grid, "avatar", avatar_id, "res://assets/avatars/%s" % filename, _profile_avatar_price(avatar_id), is_fighter and not ProfileData.is_fighter_unlocked(avatar_id))
+				_add_profile_look_tile(grid, "avatar", avatar_id, "res://assets/avatars/%s" % filename, _profile_avatar_price(avatar_id), _profile_avatar_locked(avatar_id))
 	elif profile_look_category == "backgrounds":
 		for definition: Dictionary in PROFILE_BACKGROUNDS:
 			_add_profile_look_tile(grid, "background", str(definition.id), "", int(definition.price), false, Color(str(definition.color)))

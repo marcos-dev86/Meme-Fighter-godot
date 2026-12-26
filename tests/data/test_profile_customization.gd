@@ -9,6 +9,8 @@ func test_profile_shop_uses_original_avatar_assets_and_price_catalog() -> void:
 	check(source.contains("PROFILE_AVATAR_PRICES"), "catálogo de preços de avatar está integrado")
 	check(source.contains("_profile_avatar_price(avatar_id)"), "preços são usados nos cartões de avatar")
 	check(source.contains("ProfileData.is_fighter_unlocked(id)"), "avatar de lutador exige desbloqueio do lutador")
+	check(ResourceLoader.exists("%s/sea_beast.png" % AVATAR_DIR), "o Sea Beast tem avatar")
+	check(source.contains('has("boss_sea_beast")'), "avatar do Sea Beast exige vencer o chefe")
 	check(DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(AVATAR_DIR)), "diretório de avatares autorais existe")
 
 func test_profile_shop_includes_background_effects_and_frame_variants() -> void:

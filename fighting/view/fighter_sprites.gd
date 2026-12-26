@@ -34,8 +34,10 @@ const JUMP_POSES: Array[String] = ["jump1", "jump2", "jump3", "jump4", "jump5"]
 ## O apoio dos quadros extras tem de vir dela, senão o golpe aparece deslocado.
 const JUMP_SOURCE: Dictionary[StringName, String] = {&"ninja": "guard"}
 const UPPERCUT_SOURCE: Dictionary[StringName, String] = {
-	&"orc": "idle", &"soldier": "idle", &"ninja": "guard", &"mystic": "idle",
+	&"orc": "idle", &"soldier": "idle", &"ninja": "guard", &"mystic": "idle", &"poseidon": "idle",
 }
+## Andar refeito a partir de outra pose que não o walk2: o apoio vem dela.
+const STRIDE_SOURCE: Dictionary[StringName, String] = {&"poseidon": "idle"}
 const EXPRESSIONS: Array[String] = ["exp1", "exp2", "exp3", "exp4"]
 ## Faixa de baixo da imagem usada para achar o centro dos pés.
 const FEET_BAND := 0.14
@@ -133,6 +135,9 @@ func _load(fighter_id: StringName) -> void:
 	if texture(id, JUMP_POSES[0]) != null:
 		_add(&"jump", JUMP_POSES)
 	_effect_frames(ult_frames, ult_effect, "ult")
+	# Ult desenhado no corpo: quem voa é o blast, com os quadros dele.
+	if ult_frames.is_empty():
+		_effect_frames(ult_frames, blast_effect, "blast")
 	_effect_frames(orb_frames, orb, "orb")
 	for face: String in ["face1", "face2", "face3", "face4"]:
 		var found := texture(id, face)
@@ -201,15 +206,24 @@ func _has_extras(animation: StringName) -> bool:
 
 ## Quadro extra usa o apoio do original de onde saiu, para não tremer.
 func _anchor_pose(pose: String) -> String:
+	# Preparo do flash que é o próprio flash deformado (mesma moldura) usa o apoio dele.
+	if pose == "flash_a" and _same_canvas(pose, "flash"):
+		return "flash"
 	if pose.begins_with("jump") or pose == "flash_a":
 		return JUMP_SOURCE.get(id, "idle")
 	if pose.begins_with("strong_"):
 		return UPPERCUT_SOURCE.get(id, "strong")
 	if pose.begins_with("stride_"):
-		return "walk2"
+		return STRIDE_SOURCE.get(id, "walk2")
 	if pose.begins_with("walk"):
 		return pose
 	return pose.trim_suffix("_a").trim_suffix("_b")
+
+
+func _same_canvas(first: String, second: String) -> bool:
+	var a := texture(id, first)
+	var b := texture(id, second)
+	return a != null and b != null and a.get_size() == b.get_size()
 
 
 ## Os PNGs têm margens diferentes; alinhar pelo apoio evita o personagem tremer entre poses.

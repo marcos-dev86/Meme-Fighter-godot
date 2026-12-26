@@ -1,11 +1,18 @@
 extends TestCase
-## Quadros extras (seis personagens): carga, andar refeito, pulo, apoio e quem ficou de fora.
+## Quadros extras (dez personagens): carga, andar refeito, pulo, apoio e quem ficou de fora.
 
-const TRIAL: Array[StringName] = [&"dogge", &"gadigago", &"orc", &"soldier", &"ninja", &"mystic"]
+const TRIAL: Array[StringName] = [
+	&"dogge", &"gadigago", &"orc", &"soldier", &"ninja", &"mystic", &"tank", &"dogking",
+	&"poseidon", &"troll_face",
+]
 ## Quem tem o andar refeito, com as duas pernas se mexendo.
-const STRIDING: Array[StringName] = [&"dogge", &"gadigago", &"soldier", &"ninja"]
+const STRIDING: Array[StringName] = [
+	&"dogge", &"gadigago", &"soldier", &"ninja", &"tank", &"dogking", &"troll_face", &"poseidon",
+]
 ## Quem tem a aura de seis quadros feita a partir das artes do autor.
-const AURA: Array[StringName] = [&"orc", &"soldier", &"ninja", &"mystic"]
+const AURA: Array[StringName] = [
+	&"orc", &"soldier", &"ninja", &"mystic", &"tank", &"dogking", &"poseidon", &"troll_face",
+]
 
 
 func test_trial_fighters_load_every_extra_frame() -> void:
@@ -21,8 +28,9 @@ func test_trial_fighters_load_every_extra_frame() -> void:
 		check_eq(sprites.frame_count(&"charge"), 6 if id in AURA else 5, "%s: quadros da aura" % id)
 		check_eq(sprites.frame_count(&"strong"), 5, "%s: gancho em 5 quadros" % id)
 		check_eq(sprites.ult_frames.size(), 3, "%s: efeito do SUPER" % id)
-		# O Ninja não tem esfera própria no material original.
-		check_eq(sprites.orb_frames.size(), 0 if id == &"ninja" else 3, "%s: orbe" % id)
+		# Só quem tem orb.png no material original ganha a esfera animada.
+		var orbs := 0 if FighterSprites.texture(id, "orb") == null else 3
+		check_eq(sprites.orb_frames.size(), orbs, "%s: orbe" % id)
 
 
 func test_striding_fighters_use_the_new_walk_cycle() -> void:
@@ -33,6 +41,16 @@ func test_striding_fighters_use_the_new_walk_cycle() -> void:
 			check(path.ends_with("%s/stride_%d.png" % [id, i]), "%s passo %d: %s" % [id, i, path])
 			# Apoio fixo: o corpo não treme de um passo para o outro.
 			check_eq(sprites.anchor(&"walk", i), sprites.anchor(&"walk", 0), "%s apoio %d" % [id, i])
+
+
+## A folga dos quadros fica em cima; sobra embaixo faz o lutador andar flutuando.
+func test_striding_fighters_walk_on_the_floor() -> void:
+	for id in STRIDING:
+		var sprites := FighterSprites.load_for(id)
+		for i in 10:
+			var tex := sprites.frames.get_frame_texture(&"walk", i)
+			var gap := tex.get_height() - tex.get_image().get_used_rect().end.y
+			check(gap <= 12, "%s passo %d flutua %d px" % [id, i, gap])
 
 
 func test_new_aura_stays_centered_on_the_feet() -> void:
@@ -72,10 +90,18 @@ func test_rigged_frames_stand_where_the_fighter_is() -> void:
 
 
 func test_other_fighters_are_unchanged() -> void:
-	var sprites := FighterSprites.load_for(&"tank")
+	var sprites := FighterSprites.load_for(&"sahur")
 	check_eq(sprites.frame_count(&"jump"), 0, "sem pulo novo")
 	check_eq(sprites.frame_count(&"idle"), 1, "parado como antes")
 	check(sprites.extended.is_empty(), "nenhuma animação trocada")
+
+
+## O ult do Poseidon é o próprio corpo: o que voa é o blast, agora com três quadros.
+func test_poseidon_throws_the_animated_blast() -> void:
+	var sprites := FighterSprites.load_for(&"poseidon")
+	check_eq(sprites.ult_frames.size(), 3, "três quadros")
+	for tex in sprites.ult_frames:
+		check(tex.resource_path.get_file().begins_with("blast"), tex.resource_path)
 
 
 func test_jump_frames_follow_the_arc() -> void:

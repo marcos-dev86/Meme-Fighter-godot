@@ -163,6 +163,68 @@ MYSTIC = {
 }
 
 
+# Tank: idle de frente; o gancho sai do strong, que já é de lado.
+TANK = {
+    "base": (130, 198),
+    "hip": (137, 125),
+    "parts": {
+        "rear_arm": part("torso", (110, 60), [
+            (74, 44), (98, 40), (114, 46), (122, 60), (120, 74), (108, 86), (102, 92), (104, 128), (90, 130),
+            (72, 128), (70, 82), (72, 60)], joint=12),
+        "front_arm": part("torso", (166, 62), [
+            (164, 48), (178, 50), (190, 62), (192, 80), (184, 88), (192, 100), (193, 128), (168, 129), (164, 112),
+            (168, 86), (162, 70)], joint=10),
+        "leg_back": part("hips", (114, 136), [
+            (102, 134), (128, 138), (122, 160), (116, 180), (112, 184), (84, 184), (84, 170), (92, 160), (96, 142)],
+            exclusive=False, cut_outline=False),
+        "foot_back": part("leg_back", (100, 178), [(82, 176), (116, 176), (114, 200), (70, 200), (72, 186)],
+                          exclusive=False, cut_outline=False),
+        "leg_front": part("hips", (152, 136), [
+            (140, 138), (166, 132), (172, 158), (176, 184), (142, 184), (142, 170), (140, 152)],
+            exclusive=False, cut_outline=False),
+        "foot_front": part("leg_front", (160, 178), [(140, 176), (180, 176), (190, 188), (190, 200), (140, 200)],
+                           exclusive=False, cut_outline=False),
+    },
+    "legs_below": 137,
+    "crotch": [(116, 134), (164, 134), (150, 144), (130, 144)],
+    "order": ["leg_back", "foot_back", "leg_front", "foot_front", "torso", "rear_arm", "front_arm"],
+}
+
+# Dog King: capa inteira numa peça só, como o Mystic.
+DOGKING_SHADOW = {"top": 180, "hard": 190, "colors": [(34, 21, 45), (29, 22, 34)], "oval": (182, 198), "line": 0}
+DOGKING = {
+    "base": (80, 188),
+    "hip": (80, 150),
+    "ground_shadow": DOGKING_SHADOW,
+    "parts": {},
+    "legs_below": 200,
+    "still": [(80, 50), (80, 15), (80, 100), (80, 140), (68, 182), (96, 182), (80, 196)],
+    "order": ["torso"],
+}
+# A caminhada sai do walk1, o único em que os dois pés aparecem.
+DOGKING_WALK = {
+    "source": "walk1",
+    "base": (95, 188),
+    "hip": (95, 150),
+    "ground_shadow": dict(DOGKING_SHADOW, colors=[(35, 22, 48), (29, 20, 40)]),
+    "parts": {
+        # O pé desliza inteiro; a canela também fica no tronco, para não abrir buraco sob a capa.
+        "leg_back": part("hips", (70, 150), [
+            (54, 162), (72, 158), (84, 160), (82, 168), (76, 176), (78, 190), (40, 190), (40, 174), (52, 168)],
+            exclusive=False, cut_outline=False),
+        "leg_front": part("hips", (110, 150), [
+            (100, 162), (116, 158), (126, 164), (120, 172), (136, 178), (140, 190), (96, 190), (102, 174), (98, 168)],
+            exclusive=False, cut_outline=False),
+    },
+    "legs_below": 200,
+    "erase": [[(40, 173), (52, 170), (78, 172), (80, 192), (40, 192)], [(96, 173), (122, 171), (142, 178), (142, 192),
+                                                                        (96, 192)]],
+    "still": [(120, 30), (120, 60), (110, 100), (100, 140), (60, 185), (115, 185), (135, 130), (80, 90)],
+    "trim_below": 168,
+    "order": ["leg_back", "torso", "leg_front"],
+}
+
+
 def limbs(torso, rear, front, back_leg, front_leg, **extra):
     """Poses para quem tem perna + pé (Gadigago, Orc, Soldado)."""
     return {"torso": torso, "rear_arm": rear, "front_arm": front,
@@ -189,8 +251,87 @@ def mystic(torso, cape, **extra):
     return {"torso": torso, "warp": moves, **extra}
 
 
+def dogking(torso, cape, **extra):
+    """cape: (dx, dy) das pontas da capa, que abre para os dois lados; positivo em dy desce."""
+    dx, dy = cape
+    moves = [(14, 162, -dx, dy), (120, 162, dx, dy), (38, 115, -dx * 0.6, dy * 0.6), (108, 112, dx * 0.6, dy * 0.6)]
+    return {"torso": torso, "warp": moves, **extra}
+
+
+def tank(torso, arms, legs=(0, 0), lift=0, **extra):
+    """arms e legs: graus abrindo para fora; lift sobe os pés recolhidos."""
+    (arm, raise_y), (leg, _) = arms, legs
+    return {"torso": torso, "rear_arm": (arm, 0, raise_y), "front_arm": (-arm, 0, raise_y),
+            "leg_back": (leg, 0, -lift), "foot_back": (-leg, 0, 0),
+            "leg_front": (-leg, 0, -lift), "foot_front": (leg, 0, 0), **extra}
+
+
+# Poseidon: agachado sobre as quatro patas; a lâmina das costas vai junto com o tronco.
+POSEIDON = {
+    "base": (140, 222),
+    "hip": (135, 190),
+    "widen": 12,
+    "parts": {
+        "front_arm": part("torso", (184, 148), [
+            (181, 140), (196, 136), (214, 140), (228, 150), (227, 170), (214, 178), (198, 178), (188, 172),
+            (181, 160)], joint=10),
+        "leg_front": part("hips", (166, 168), [
+            (158, 168), (178, 164), (190, 176), (202, 188), (204, 204), (224, 212), (224, 224), (174, 224),
+            (172, 204), (162, 188)], cut_outline=False),
+        "foot_back": part("hips", (100, 200), [
+            (58, 200), (118, 200), (118, 212), (112, 229), (62, 229), (54, 214)], cut_outline=False),
+    },
+    "legs_below": 229,
+    "order": ["foot_back", "leg_front", "torso", "front_arm"],
+}
+
+
+def beast(torso, arm, front, back, **extra):
+    return {"torso": torso, "front_arm": arm, "leg_front": front, "foot_back": back, **extra}
+
+
+# Troll Face: boneco de palito de frente, como o idle.
+TROLL_FACE = {
+    "base": (40, 196),
+    "hip": (40, 138),
+    "widen": 30,
+    "parts": {
+        "rear_arm": part("torso", (37, 82), [
+            (34, 76), (43, 82), (33, 98), (26, 116), (28, 140), (6, 142), (2, 124), (12, 108), (22, 94), (28, 80)],
+            joint=7, cut_outline=False),
+        "front_arm": part("torso", (47, 82), [
+            (45, 82), (52, 76), (62, 94), (68, 110), (80, 122), (80, 140), (60, 142), (55, 126), (52, 112),
+            (46, 98)], joint=7, cut_outline=False),
+        "leg_back": part("hips", (36, 138), [
+            (28, 136), (40, 136), (40, 150), (30, 174), (24, 186), (8, 186), (16, 164)], cut_outline=False),
+        "foot_back": part("leg_back", (18, 182), [(0, 178), (32, 178), (34, 200), (0, 200)], cut_outline=False),
+        "leg_front": part("hips", (45, 138), [
+            (40, 136), (52, 136), (64, 160), (70, 184), (54, 188), (46, 164), (40, 150)], cut_outline=False),
+        "foot_front": part("leg_front", (60, 182), [(48, 180), (82, 180), (82, 200), (46, 200)], cut_outline=False),
+    },
+    "legs_below": 140,
+    "crotch": [(30, 132), (50, 132), (45, 146), (35, 146)],
+    "order": ["leg_back", "foot_back", "leg_front", "foot_front", "torso", "rear_arm", "front_arm"],
+}
+
+
 # jump1 agacha, jump2 decola, jump3 topo, jump4 cai, jump5 aterrissa.
 FRAMES = {
+    "poseidon": {
+        "jump1": beast((4, 0, 6), (8, 0, 2), (-12, 0, 0), (0, -4, 0), squash=(1.05, 0.92)),
+        "jump2": beast((-12, 0, -6), (-22, 2, -4), (14, 0, 0), (26, 0, 0), squash=(0.96, 1.05), airborne=True),
+        "jump3": beast((-4, 0, -4), (-10, 0, -2), (-30, -2, -4), (-18, 4, -6), airborne=True),
+        "jump4": beast((8, 0, 0), (16, 0, 0), (-12, 0, -2), (12, 2, -2), airborne=True),
+        "jump5": beast((5, 0, 8), (10, 0, 4), (-14, 2, 0), (0, -6, 0), squash=(1.08, 0.9)),
+        "flash_a": beast((-6, -10, 4), (26, -12, 0), (-8, 0, 0), (0, 0, 0)),
+    },
+    "troll_face": {
+        "jump1": tank((0, 0, 10), (24, 0), (20, 0), squash=(1.05, 0.93)),
+        "jump2": tank((0, 0, -4), (-6, 0), (-6, 0), squash=(0.95, 1.07), airborne=True),
+        "jump3": tank((0, 0, -2), (70, -2), (30, 0), lift=14, airborne=True),
+        "jump4": tank((0, 0, 0), (100, -2), (12, 0), lift=4, airborne=True),
+        "jump5": tank((0, 0, 12), (36, 0), (22, 0), squash=(1.08, 0.9)),
+    },
     "dogge": {
         "jump1": dogge((7, 0, 0), (20, 0, 0), (16, 0, 2), (-34, 66), (-26, 46)),
         "jump2": dogge((-3, 0, -5), (-12, 0, -2), (-45, -1, -3), (8, 10), (-6, -4), airborne=True),
@@ -231,6 +372,22 @@ FRAMES = {
         "jump5": ninja((8, 0, 11), 26, (16, -18), (-18, 22), squash=(1.07, 0.92)),
         "flash_a": ninja((-6, -3, 1), 36, (0, 0), (0, 0)),
     },
+    "tank": {
+        "jump1": tank((0, 0, 9), (14, 0), (9, 0), squash=(1.06, 0.93)),
+        "jump2": tank((0, 0, -5), (6, -2), squash=(0.95, 1.06), airborne=True),
+        "jump3": tank((0, 0, -2), (46, -3), (14, 0), lift=12, airborne=True),
+        "jump4": tank((0, 0, 0), (60, -4), (6, 0), lift=4, airborne=True),
+        "jump5": tank((0, 0, 11), (20, 0), (11, 0), squash=(1.08, 0.91)),
+        "flash_a": {"torso": (-4, -4, 1), "rear_arm": (22, 0, 0), "front_arm": (-10, -4, -2)},
+    },
+    "dogking": {
+        "jump1": dogking((0, 0, 7), (3, 2), squash=(1.08, 0.89)),
+        "jump2": dogking((-3, 0, -6), (-6, 10), squash=(0.93, 1.08), airborne=True),
+        "jump3": dogking((3, 0, -4), (7, -10), airborne=True),
+        "jump4": dogking((-2, 0, 0), (10, -18), squash=(0.97, 1.03), airborne=True),
+        "jump5": dogking((6, 0, 6), (6, -4), squash=(1.1, 0.88)),
+        "flash_a": dogking((-6, -3, 1), (-4, 2)),
+    },
     "mystic": {
         "jump1": mystic((7, 0, 8), (-2, 3), squash=(1.07, 0.9)),
         "jump2": mystic((-4, 0, -6), (4, 14), squash=(0.93, 1.08), airborne=True),
@@ -241,11 +398,63 @@ FRAMES = {
     },
 }
 
-RIGS = {"dogge": DOGGE, "gadigago": GADIGAGO, "orc": ORC, "soldier": SOLDIER, "ninja": NINJA, "mystic": MYSTIC}
+RIGS = {"poseidon": POSEIDON, "troll_face": TROLL_FACE, "tank": TANK, "dogking": DOGKING, "dogge": DOGGE, "gadigago": GADIGAGO, "orc": ORC, "soldier": SOLDIER, "ninja": NINJA, "mystic": MYSTIC}
 
 # ---------------------------------------------------------------- Gancho (golpe forte)
 # Recortado do strong.png: o braço do soco gira de baixo para cima.
 UPPERCUTS = {
+    # Poseidon: o corpo empina e o punho da frente sobe junto.
+    "poseidon": {
+        "source": "idle",
+        "base": (140, 222),
+        "hip": (120, 196),
+        "widen": 34,
+        "parts": {
+            "arm": part("torso", (182, 148), [
+                (181, 140), (196, 136), (214, 140), (228, 150), (227, 170), (214, 178), (198, 178), (188, 172),
+                (181, 160)], joint=10),
+        },
+        "legs_below": 229,
+        "order": ["torso", "arm"],
+    },
+    # Troll Face: o braço que segura a esfera no strong sobe de baixo para cima.
+    "troll_face": {
+        "base": (90, 194),
+        "hip": (95, 140),
+        "widen": 10,
+        "parts": {
+            "arm": part("torso", (146, 116), [
+                (141, 106), (188, 106), (198, 98), (210, 88), (222, 76), (262, 76), (273, 98), (273, 134),
+                (258, 156), (224, 156), (210, 138), (198, 134), (141, 130)], joint=12),
+        },
+        "legs_below": 200,
+        "order": ["torso", "arm"],
+    },
+    "tank": {
+        "base": (80, 196),
+        "hip": (100, 140),
+        "parts": {
+            "arm": part("torso", (162, 104), [
+                (157, 92), (170, 92), (188, 94), (196, 90), (204, 79), (234, 79), (236, 108), (232, 118), (210, 119),
+                (192, 121), (176, 120), (157, 120)], joint=9),
+        },
+        "legs_below": 200,
+        "order": ["torso", "arm"],
+    },
+    "dogking": {
+        "base": (140, 188),
+        "hip": (145, 150),
+        "ground_shadow": {"top": 182, "hard": 190, "colors": [(28, 18, 36), (37, 25, 45)], "oval": (182, 198),
+                          "line": 0},
+        "widen": 24,
+        "parts": {
+            "arm": part("torso", (178, 111), [
+                (175, 103), (200, 103), (219, 101), (222, 90), (232, 66), (303, 66), (303, 140), (236, 140),
+                (222, 123), (200, 120), (175, 118)], joint=9),
+        },
+        "legs_below": 200,
+        "order": ["torso", "arm"],
+    },
     "dogge": {
         "base": (75, 193),
         "hip": (80, 145),
@@ -345,6 +554,35 @@ def upper(torso, arm, squash=(1.0, 1.0), behind=False):
 
 # 1 agacha, 2 sobe, 3 topo (golpe), 4 passa do ponto, 5 volta.
 UPPERCUT_FRAMES = {
+    "poseidon": [
+        upper((8, -3, 6), (24, -4, 2), (1.06, 0.9)),
+        upper((0, 0, 0), (0, 4, 0), (1.01, 0.98)),
+        upper((-18, 4, -4), (-58, 14, -16), (0.96, 1.05)),
+        upper((-22, 2, -6), (-68, 14, -22), (0.97, 1.04)),
+        upper((-7, 0, -2), (-20, 4, -4)),
+    ],
+    "troll_face": [
+        upper((8, -3, 4), (14, -4, 0), (1.06, 0.9)),
+        upper((3, 0, 2), (2, 0, 0), (1.02, 0.96)),
+        upper((-6, 2, -3), (-42, 4, -4), (0.95, 1.07), behind=True),
+        upper((-9, 0, -4), (-54, 6, -8), (0.96, 1.05), behind=True),
+        upper((-2, 0, 0), (-16, 2, -2)),
+    ],
+    "tank": [
+        upper((9, -3, 4), (58, -2, 2), (1.06, 0.9)),
+        upper((4, 0, 2), (28, 0, 2), (1.02, 0.96)),
+        upper((-7, 2, -3), (-50, 8, -2), (0.95, 1.08), behind=True),
+        upper((-10, 0, -4), (-64, 10, -6), (0.96, 1.06), behind=True),
+        upper((-2, 0, 0), (-18, 4, -2)),
+    ],
+    # A esfera é grande: o braço desce pouco, senão ela encosta no chão e levanta o corpo.
+    "dogking": [
+        upper((8, -3, 4), (22, -4, 4), (1.07, 0.9)),
+        upper((3, 0, 2), (10, 0, 2), (1.02, 0.96)),
+        upper((-6, 2, -3), (-40, 8, 0), (0.95, 1.07), behind=True),
+        upper((-9, 0, -4), (-50, 10, -2), (0.96, 1.05), behind=True),
+        upper((-2, 0, 0), (-18, 4, -2)),
+    ],
     "dogge": [
         upper((10, -4, 4), (82, -8, 8), (1.06, 0.9)),
         upper((4, 0, 2), (30, 4, 4), (1.02, 0.96)),

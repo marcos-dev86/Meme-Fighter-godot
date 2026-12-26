@@ -187,9 +187,11 @@ def build(char):
         frame = aura(source, charge["outline"], phase, charge.get("amp", 7.0), moves, charge["pins"])
         save(frame, char, f"charge_{suffix}")
 
+    # Quem tem o ult desenhado no corpo dispara o blast (Poseidon).
+    shot = data.get("ult_pose", "ult")
     for suffix, phase, stretch in (("a", 2.1, 1.08), ("b", 4.2, 0.93)):
-        save(projectile(load(char, "ult"), phase, 9.0, stretch), char, f"ult_{suffix}")
-    # Nem todos têm esfera própria (o Ninja não tem orb.png).
+        save(projectile(load(char, shot), phase, 9.0, stretch), char, f"{shot}_{suffix}")
+    # Nem todos têm esfera própria (só quem tem orb.png).
     for suffix, degrees, scale in (("a", 24, 0.9), ("b", -27, 1.08)) if (SRC / char / "orb.png").exists() else ():
         save(orb(load(char, "orb"), degrees, scale), char, f"orb_{suffix}")
 

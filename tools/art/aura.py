@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Animação de carregar aura do Orc, do Soldado, do Ninja e do Mystic.
+"""Animação de carregar aura do Orc, do Soldado, do Ninja, do Mystic, do Tank, do Dog King,
+do Poseidon e do Troll Face.
 
 Orc e Soldado partem das artes-chave do autor, reduzidas em tools/art/aura/<personagem>.png.
-Ninja e Mystic partem do próprio charge.png original, que não é alterado. Saem seis quadros em
+Os demais partem do próprio charge.png original, que não é alterado. Saem seis quadros em
 assets/sprites-v2-extra/<personagem>/charge_a..charge_f.png: o corpo quase parado
 (respira e balança cabelo e capa), as chamas subindo, as fagulhas, as pedras
 flutuando e o disco no chão.
@@ -100,6 +101,69 @@ CHARACTERS = {
                   [(22, 165), (48, 165), (48, 193), (22, 193)], [(188, 86), (214, 86), (214, 122), (188, 122)],
                   [(196, 138), (227, 138), (227, 174), (196, 174)], [(190, 172), (216, 172), (216, 194), (190, 194)]],
     },
+    "tank": {
+        "original": True,
+        "wave": 0.6,
+        "feet": (106, 193),
+        "under": 7,
+        "waist": 150,
+        "body": [(92, 72), (112, 66), (132, 68), (146, 80), (142, 100), (156, 104), (160, 122), (148, 130), (150, 142),
+                 (144, 146), (152, 156), (158, 176), (162, 193), (122, 195), (118, 182), (122, 164), (106, 166),
+                 (92, 180), (80, 195), (46, 195), (48, 180), (64, 166), (72, 150), (82, 140), (74, 132), (64, 124),
+                 (66, 102), (86, 96), (86, 82)],
+        "flutter": [((98, 76), (-2, 1)), ((128, 72), (2, 0))],
+        "still": [(115, 100), (110, 130), (115, 160), (65, 188), (145, 188), (75, 115), (152, 115)],
+        "rocks": [[(28, 108), (60, 108), (60, 147), (28, 147)], [(26, 146), (46, 146), (46, 167), (26, 167)],
+                  [(20, 166), (39, 166), (39, 186), (20, 186)], [(165, 111), (189, 111), (189, 142), (165, 142)],
+                  [(178, 133), (198, 133), (198, 156), (178, 156)], [(156, 143), (178, 143), (178, 167), (156, 167)],
+                  [(167, 162), (184, 162), (184, 182), (167, 182)]],
+    },
+    "dogking": {
+        "original": True,
+        "open_gaps": True,
+        "wave": 0.6,
+        "feet": (106, 190),
+        "under": 10,
+        "waist": 150,
+        "body": [(96, 37), (112, 37), (118, 56), (138, 58), (143, 44), (156, 46), (154, 72), (148, 90), (148, 104),
+                 (152, 116), (158, 140), (158, 160), (164, 190), (130, 192), (105, 192), (50, 190), (47, 172),
+                 (56, 150), (66, 128), (76, 108), (96, 96), (106, 90), (106, 70), (98, 60)],
+        "flutter": [((66, 140), (-3, 1)), ((54, 176), (-2, -1))],
+        "still": [(122, 60), (122, 95), (115, 130), (110, 170), (80, 188), (140, 188), (150, 130)],
+        "rocks": [[(24, 126), (48, 126), (48, 165), (24, 165)], [(28, 166), (50, 166), (50, 186), (28, 186)],
+                  [(154, 116), (183, 116), (183, 152), (154, 152)], [(161, 156), (184, 156), (184, 180), (161, 180)]],
+    },
+    "poseidon": {
+        "original": True,
+        "wave": 0.6,
+        "feet": (155, 212),
+        "under": 17,
+        "waist": 170,
+        "body": [(150, 75), (163, 48), (172, 48), (180, 62), (196, 66), (202, 90), (228, 105), (220, 122), (206, 128),
+                 (196, 136), (216, 136), (234, 146), (232, 162), (214, 168), (202, 164), (208, 184), (232, 200),
+                 (234, 212), (192, 214), (186, 198), (170, 188), (150, 196), (146, 214), (100, 214), (104, 196),
+                 (88, 196), (76, 200), (68, 182), (84, 156), (104, 136), (122, 126), (96, 142), (90, 130),
+                 (108, 114), (130, 98), (140, 78)],
+        "flutter": [((170, 52), (-1, 1)), ((76, 196), (-3, -1)), ((108, 116), (-3, 0))],
+        "still": [(175, 100), (165, 140), (150, 175), (120, 210), (215, 210), (210, 150), (130, 150)],
+    },
+    "troll_face": {
+        "original": True,
+        "wave": 0.5,
+        "feet": (108, 187),
+        "under": 13,
+        "waist": 148,
+        "body": [(78, 74), (90, 57), (115, 52), (138, 60), (149, 80), (149, 102), (136, 115), (124, 118), (137, 130),
+                 (156, 132), (160, 144), (148, 152), (134, 146), (122, 130), (119, 142), (132, 162), (140, 174),
+                 (151, 180), (151, 190), (124, 190), (120, 176), (108, 156), (97, 172), (88, 190), (62, 190),
+                 (64, 178), (80, 170), (98, 146), (101, 130), (86, 140), (74, 152), (63, 146), (65, 130),
+                 (80, 128), (102, 114), (86, 104)],
+        "flutter": [((112, 56), (0, 0))],
+        "rock_max": 175,
+        "still": [(112, 85), (112, 125), (112, 145), (74, 182), (136, 182), (72, 140), (150, 140)],
+        "rocks": [[(40, 96), (72, 96), (72, 135), (40, 135)], [(38, 142), (72, 142), (72, 176), (38, 176)],
+                  [(155, 96), (188, 96), (188, 135), (155, 135)], [(162, 140), (197, 140), (197, 178), (162, 178)]],
+    },
 }
 
 
@@ -111,6 +175,12 @@ def flame_colored(char, rgb):
         return r + g + b > 270
     if char == "mystic":
         return (r > 110) & (b > 130)
+    if char == "tank":
+        return ((r > 235) & (g > 150)) | ((r > 150) & (g < 60)) | ((r > 60) & (g < 30) & (b < 30))
+    if char == "dogking":
+        return (r > 90) & (b > 120)
+    if char == "troll_face":
+        return r > 62
     return (b > 215) & (b >= r)
 
 
@@ -160,6 +230,9 @@ def cut_rocks(char, art, offset):
     """Separa as pedras que flutuam dentro da aura, para elas subirem e descerem."""
     rocks = []
     dark = ~flame_colored(char, art) & (art[..., 3] > 0)
+    # Pedra cinza sobre fogo branco (Troll Face): a face dela também conta, não só o contorno.
+    if "rock_max" in CHARACTERS[char]:
+        dark = (art[..., 0] <= CHARACTERS[char]["rock_max"]) & (art[..., 3] > 0)
     for polygon in CHARACTERS[char].get("rocks", ()):
         shape = Image.new("1", (art.shape[1], art.shape[0]))
         ImageDraw.Draw(shape).polygon([(x + offset[0], y + offset[1]) for x, y in polygon], fill=1)
@@ -257,6 +330,12 @@ def build(char, force):
         known &= ~binary_dilation(holes, iterations=2) & flame_colored(char, art)
     _, (iy, ix) = distance_transform_edt(~known, return_indices=True)
     flames[holes] = art[iy[holes], ix[holes]]
+    if cfg.get("open_gaps"):
+        # Vão transparente entre as pernas: sem chama por trás, para não ganhar borda clara.
+        inside = Image.new("1", (art.shape[1], art.shape[0]))
+        ImageDraw.Draw(inside).polygon([(x + left, y + TOP_ROOM) for x, y in cfg["body"]], fill=1)
+        gap = (art[..., 3] == 0) & (np.array(inside) > 0)
+        flames[holes & binary_dilation(gap, iterations=4)] = 0
     ground = TOP_ROOM + feet_y
     disc = flames.copy()
     disc[:ground - 6] = 0
