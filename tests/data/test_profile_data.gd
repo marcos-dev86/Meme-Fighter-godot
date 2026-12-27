@@ -168,7 +168,9 @@ func test_secret_achievement_conditions_use_real_profile_counters() -> void:
 	check(_profile.is_achievement_unlocked("sec_pause"), "25 pausas registradas liberam a conquista secreta")
 	_profile.set_stat("lang_changes", 4)
 	check(_profile.is_achievement_unlocked("sec_polyglot"), "quatro mudanças de idioma liberam a conquista secreta")
-	check_eq(_profile.get_value("diamonds"), 102, "duas conquistas secretas creditam 50 Diamond Meme cada e ativam o marco de 100 diamantes")
+	# "Secreta" é só a marca de escondida: o prêmio segue a raridade, como no protótipo. As duas são incomuns.
+	check_eq(_profile.get_value("diamonds"), 4, "duas conquistas secretas incomuns creditam 2 Diamond Meme cada")
+	check_eq(_profile.get_stat("diamonds_earned"), 4, "o prêmio entra no total ganho")
 
 func test_level_and_level_max_aliases_keep_achievement_progress_consistent() -> void:
 	_profile.set_stat("level", 10)

@@ -315,8 +315,138 @@ TROLL_FACE = {
 }
 
 
+# Cara Tranquilo e Sahur: idle de frente, com os braços soltos ao lado do corpo.
+CARA_TRANQUILO = {
+    "base": (60, 195),
+    "hip": (60, 135),
+    "widen": 14,
+    "parts": {
+        "rear_arm": part("torso", (36, 94), [
+            (30, 88), (41, 92), (43, 104), (40, 112), (45, 122), (44, 129), (36, 131), (24, 128), (15, 118),
+            (14, 102), (20, 92)], joint=8),
+        "front_arm": part("torso", (89, 94), [
+            (85, 90), (95, 92), (101, 104), (102, 118), (97, 129), (89, 129), (88, 120), (89, 104)], joint=8),
+        "leg_back": part("hips", (44, 138), [(29, 132), (60, 134), (59, 176), (26, 176), (27, 150)],
+                         cut_outline=False),
+        "foot_back": part("leg_back", (42, 176), [(16, 175), (58, 175), (58, 201), (16, 201)], cut_outline=False),
+        "leg_front": part("hips", (74, 138), [(61, 134), (91, 132), (92, 176), (60, 176)], cut_outline=False),
+        "foot_front": part("leg_front", (76, 176), [(60, 175), (102, 175), (102, 201), (60, 201)],
+                           cut_outline=False),
+    },
+    "legs_below": 134,
+    "crotch": [(42, 130), (78, 130), (68, 140), (52, 140)],
+    "order": ["leg_back", "foot_back", "leg_front", "foot_front", "torso", "rear_arm", "front_arm"],
+}
+
+SAHUR = {
+    "base": (56, 196),
+    "hip": (56, 134),
+    "widen": 28,
+    "parts": {
+        "rear_arm": part("torso", (38, 82), [
+            (32, 75), (41, 77), (43, 86), (34, 96), (28, 108), (25, 119), (31, 126), (31, 134), (27, 143),
+            (16, 145), (7, 140), (3, 130), (5, 121), (12, 116), (14, 100), (22, 86)], joint=7),
+        "front_arm": part("torso", (80, 90), [
+            (79, 84), (86, 90), (90, 104), (93, 116), (101, 124), (102, 134), (96, 144), (83, 145), (79, 136),
+            (78, 124), (79, 112), (78, 98)], joint=7),
+        "leg_back": part("hips", (40, 136), [(32, 134), (48, 134), (44, 160), (37, 180), (17, 180), (22, 166),
+                                             (28, 152)], cut_outline=False),
+        "foot_back": part("leg_back", (28, 180), [(1, 179), (45, 179), (45, 201), (1, 201)], cut_outline=False),
+        "leg_front": part("hips", (65, 136), [(58, 134), (71, 134), (79, 150), (81, 180), (62, 180), (61, 160),
+                                              (58, 146)], cut_outline=False),
+        "foot_front": part("leg_front", (70, 180), [(55, 179), (110, 179), (110, 201), (55, 201)], cut_outline=False),
+    },
+    "legs_below": 137,
+    "crotch": [(42, 128), (68, 128), (62, 138), (48, 138)],
+    "erase": [[(21, 99), (34, 92), (33, 132), (27, 130), (22, 122)]],
+    "order": ["leg_back", "foot_back", "leg_front", "foot_front", "torso", "rear_arm", "front_arm"],
+}
+
+
+# Sahur God e Sahur Evil: as asas ficam no tronco; os braços passam por cima delas.
+SAHUR_GOD = {
+    "base": (78, 196),
+    "hip": (78, 138),
+    "widen": 24,
+    "parts": {
+        "rear_arm": part("torso", (68, 90), [
+            (66, 82), (75, 86), (69, 98), (64, 110), (61, 122), (60, 130), (62, 140), (56, 147), (46, 148),
+            (40, 138), (41, 127), (45, 122), (49, 108), (54, 96), (60, 87)], joint=10),
+        "front_arm": part("torso", (91, 90), [
+            (90, 82), (98, 90), (102, 104), (108, 118), (116, 126), (119, 134), (117, 144), (108, 149), (100, 142),
+            (98, 130), (101, 122), (96, 110), (93, 98), (90, 90)], joint=10),
+        "leg_back": part("hips", (68, 140), [(62, 141), (76, 141), (72, 150), (68, 165), (66, 180), (48, 180),
+                                             (52, 170), (58, 155)], cut_outline=False),
+        "foot_back": part("leg_back", (57, 180), [(32, 178), (69, 178), (69, 198), (32, 198)], cut_outline=False),
+        "leg_front": part("hips", (87, 140), [(80, 141), (93, 141), (95, 160), (97, 180), (80, 180), (80, 160)],
+                          cut_outline=False),
+        "foot_front": part("leg_front", (88, 180), [(72, 179), (122, 179), (122, 198), (72, 198)],
+                           cut_outline=False),
+    },
+    "legs_below": 142,
+    "fill": [[(66, 84), (75, 84), (71, 99), (64, 99)], [(87, 84), (94, 90), (95, 100), (87, 100)]],
+    "crotch": [(68, 133), (92, 133), (87, 144), (73, 144)],
+    "order": ["leg_back", "foot_back", "leg_front", "foot_front", "torso", "rear_arm", "front_arm"],
+}
+
+SAHUR_EVIL = {
+    "base": (119, 196),
+    "hip": (119, 138),
+    "widen": 24,
+    "parts": {
+        "rear_arm": part("torso", (108, 92), [
+            (104, 86), (114, 92), (108, 102), (101, 112), (97, 124), (98, 132), (100, 140), (97, 146), (95, 153),
+            (81, 152), (76, 142), (77, 132), (82, 128), (83, 114), (90, 103), (99, 92)], joint=10),
+        "front_arm": part("torso", (136, 94), [
+            (134, 87), (141, 94), (146, 106), (151, 118), (154, 128), (160, 134), (160, 146), (155, 154),
+            (145, 154), (141, 146), (144, 132), (140, 122), (136, 110), (133, 98)], joint=10),
+        "leg_back": part("hips", (111, 140), [(102, 141), (116, 141), (112, 152), (108, 165), (105, 182),
+                                              (89, 182), (92, 170), (98, 155)], cut_outline=False),
+        "foot_back": part("leg_back", (97, 182), [(66, 180), (111, 180), (111, 199), (66, 199)],
+                          cut_outline=False),
+        "leg_front": part("hips", (127, 140), [(122, 141), (135, 141), (138, 160), (141, 182), (124, 182),
+                                               (123, 165)], cut_outline=False),
+        "foot_front": part("leg_front", (132, 182), [(118, 180), (168, 180), (168, 199), (118, 199)],
+                           cut_outline=False),
+    },
+    "legs_below": 142,
+    "fill": [[(106, 86), (116, 90), (110, 104), (103, 102)], [(131, 88), (140, 92), (141, 104), (131, 102)]],
+    "crotch": [(108, 133), (134, 133), (128, 144), (114, 144)],
+    "order": ["leg_back", "foot_back", "leg_front", "foot_front", "torso", "rear_arm", "front_arm"],
+}
+
+
 # jump1 agacha, jump2 decola, jump3 topo, jump4 cai, jump5 aterrissa.
 FRAMES = {
+    "sahur_god": {
+        "jump1": tank((0, 0, 9), (22, 0), (14, 0), squash=(1.05, 0.93)),
+        "jump2": tank((0, 0, -4), (-8, 0), (-7, 0), squash=(0.95, 1.07), airborne=True),
+        "jump3": tank((0, 0, -2), (52, 0), (20, 0), lift=14, airborne=True),
+        "jump4": tank((0, 0, 0), (70, 0), (8, 0), lift=4, airborne=True),
+        "jump5": tank((0, 0, 11), (34, 0), (14, 0), squash=(1.08, 0.9)),
+    },
+    "sahur_evil": {
+        "jump1": tank((0, 0, 9), (22, 0), (14, 0), squash=(1.05, 0.93)),
+        "jump2": tank((0, 0, -4), (-8, 0), (-7, 0), squash=(0.95, 1.07), airborne=True),
+        "jump3": tank((0, 0, -2), (52, 0), (20, 0), lift=14, airborne=True),
+        "jump4": tank((0, 0, 0), (70, 0), (8, 0), lift=4, airborne=True),
+        "jump5": tank((0, 0, 11), (34, 0), (14, 0), squash=(1.08, 0.9)),
+    },
+    "cara_tranquilo": {
+        # As mãos ficam no bolso: os braços abrem pouco.
+        "jump1": tank((0, 0, 8), (8, 0), (10, 0), squash=(1.05, 0.93)),
+        "jump2": tank((0, 0, -4), (-3, 0), (-4, 0), squash=(0.95, 1.06), airborne=True),
+        "jump3": tank((0, 0, -2), (18, -1), (20, 0), lift=12, airborne=True),
+        "jump4": tank((0, 0, 0), (26, -1), (10, 0), lift=4, airborne=True),
+        "jump5": tank((0, 0, 10), (12, 0), (12, 0), squash=(1.08, 0.9)),
+    },
+    "sahur": {
+        "jump1": tank((0, 0, 9), (22, 0), (14, 0), squash=(1.05, 0.93)),
+        "jump2": tank((0, 0, -4), (-8, 0), (-7, 0), squash=(0.95, 1.07), airborne=True),
+        "jump3": tank((0, 0, -2), (84, 0), (20, 0), lift=14, airborne=True),
+        "jump4": tank((0, 0, 0), (108, 0), (8, 0), lift=4, airborne=True),
+        "jump5": tank((0, 0, 11), (34, 0), (14, 0), squash=(1.08, 0.9)),
+    },
     "poseidon": {
         "jump1": beast((4, 0, 6), (8, 0, 2), (-12, 0, 0), (0, -4, 0), squash=(1.05, 0.92)),
         "jump2": beast((-12, 0, -6), (-22, 2, -4), (14, 0, 0), (26, 0, 0), squash=(0.96, 1.05), airborne=True),
@@ -398,11 +528,68 @@ FRAMES = {
     },
 }
 
-RIGS = {"poseidon": POSEIDON, "troll_face": TROLL_FACE, "tank": TANK, "dogking": DOGKING, "dogge": DOGGE, "gadigago": GADIGAGO, "orc": ORC, "soldier": SOLDIER, "ninja": NINJA, "mystic": MYSTIC}
+RIGS = {"sahur_god": SAHUR_GOD, "sahur_evil": SAHUR_EVIL, "cara_tranquilo": CARA_TRANQUILO, "sahur": SAHUR, "poseidon": POSEIDON, "troll_face": TROLL_FACE, "tank": TANK, "dogking": DOGKING, "dogge": DOGGE, "gadigago": GADIGAGO, "orc": ORC, "soldier": SOLDIER, "ninja": NINJA, "mystic": MYSTIC}
 
 # ---------------------------------------------------------------- Gancho (golpe forte)
 # Recortado do strong.png: o braço do soco gira de baixo para cima.
 UPPERCUTS = {
+    # O efeito do soco (explosão ou orbe) sobe junto com o punho.
+    "sahur_god": {
+        "base": (110, 192),
+        "hip": (110, 140),
+        "widen": 16,
+        "parts": {
+            "arm": part("torso", (124, 108), [
+                (116, 100), (130, 99), (170, 101), (188, 101), (194, 95), (206, 93), (212, 88), (225, 74),
+                (240, 64), (258, 56), (279, 54), (279, 150), (250, 152), (222, 148), (212, 130), (208, 122),
+                (196, 122), (186, 117), (160, 115), (130, 118), (117, 114)], joint=9),
+        },
+        "legs_below": 200,
+        "fill": [[(110, 99), (128, 100), (128, 117), (112, 118)]],
+        "order": ["torso", "arm"],
+    },
+    "sahur_evil": {
+        "base": (180, 192),
+        "hip": (180, 138),
+        "widen": 16,
+        "parts": {
+            "arm": part("torso", (197, 109), [
+                (188, 102), (204, 101), (218, 112), (238, 115), (246, 108), (251, 100), (256, 86), (270, 68),
+                (292, 62), (325, 68), (325, 154), (292, 160), (262, 152), (254, 136), (242, 133), (228, 131),
+                (210, 130), (196, 123), (187, 114)], joint=9),
+        },
+        "legs_below": 200,
+        "fill": [[(182, 100), (200, 101), (200, 122), (183, 122)]],
+        "order": ["torso", "arm"],
+    },
+    "cara_tranquilo": {
+        "base": (70, 193),
+        "hip": (72, 135),
+        "widen": 16,
+        "parts": {
+            "arm": part("torso", (88, 106), [
+                (80, 98), (96, 94), (147, 92), (152, 89), (170, 87), (180, 96), (180, 110), (170, 117), (150, 115),
+                (100, 117), (86, 116), (80, 110)], joint=10),
+        },
+        "legs_below": 200,
+        # O risco escuro da axila sai e o moletom é completado por baixo.
+        "erase": [[(74, 99), (83, 99), (83, 114), (74, 114)]],
+        "fill": [[(72, 96), (100, 95), (105, 112), (96, 118), (74, 118)]],
+        "order": ["torso", "arm"],
+    },
+    "sahur": {
+        "base": (70, 192),
+        "hip": (68, 138),
+        "widen": 16,
+        "parts": {
+            "arm": part("torso", (87, 100), [
+                (80, 93), (96, 90), (120, 89), (140, 87), (150, 80), (173, 79), (186, 88), (186, 106), (171, 113),
+                (155, 111), (140, 104), (118, 109), (90, 109), (82, 104)], joint=9),
+        },
+        "legs_below": 200,
+        "fill": [[(80, 91), (95, 92), (95, 110), (80, 110)]],
+        "order": ["torso", "arm"],
+    },
     # Poseidon: o corpo empina e o punho da frente sobe junto.
     "poseidon": {
         "source": "idle",
@@ -554,6 +741,35 @@ def upper(torso, arm, squash=(1.0, 1.0), behind=False):
 
 # 1 agacha, 2 sobe, 3 topo (golpe), 4 passa do ponto, 5 volta.
 UPPERCUT_FRAMES = {
+    "sahur_god": [
+        upper((8, -3, 4), (20, -4, 2), (1.06, 0.9)),
+        upper((3, 0, 2), (8, 0, 2), (1.02, 0.96)),
+        upper((-5, 2, -3), (-22, 12, 4), (0.96, 1.06)),
+        upper((-7, 0, -4), (-28, 14, 2), (0.96, 1.05)),
+        upper((-2, 0, 0), (-9, 4, 0)),
+    ],
+    "sahur_evil": [
+        upper((8, -3, 4), (20, -4, 2), (1.06, 0.9)),
+        upper((3, 0, 2), (8, 0, 2), (1.02, 0.96)),
+        upper((-5, 2, -3), (-22, 12, 4), (0.96, 1.06)),
+        upper((-7, 0, -4), (-28, 14, 2), (0.96, 1.05)),
+        upper((-2, 0, 0), (-9, 4, 0)),
+    ],
+    # Cabeças grandes: o braço sobe pela frente, afastado do rosto.
+    "cara_tranquilo": [
+        upper((8, -3, 4), (58, -4, 4), (1.06, 0.9)),
+        upper((3, 0, 2), (28, 0, 2), (1.02, 0.96)),
+        upper((-5, 2, -3), (-36, 10, -4), (0.96, 1.06)),
+        upper((-7, 0, -4), (-46, 12, -8), (0.96, 1.05)),
+        upper((-2, 0, 0), (-16, 4, -2)),
+    ],
+    "sahur": [
+        upper((8, -3, 4), (60, -4, 4), (1.06, 0.9)),
+        upper((3, 0, 2), (28, 0, 2), (1.02, 0.96)),
+        upper((-5, 2, -3), (-38, 12, -2), (0.96, 1.06)),
+        upper((-7, 0, -4), (-48, 14, -6), (0.96, 1.05)),
+        upper((-2, 0, 0), (-16, 4, -2)),
+    ],
     "poseidon": [
         upper((8, -3, 6), (24, -4, 2), (1.06, 0.9)),
         upper((0, 0, 0), (0, 4, 0), (1.01, 0.98)),

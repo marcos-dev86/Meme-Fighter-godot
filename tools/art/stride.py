@@ -296,7 +296,152 @@ TROLL_FACE = {
     "canvas": "walk2", "shift": 80,
 }
 
-CHARACTERS = {"dogge": DOGGE, "soldier": SOLDIER, "gadigago": GADIGAGO, "tank": TANK, "troll_face": TROLL_FACE}
+# ---------------------------------------------------------------- Cara Tranquilo (walk2.png)
+def cara_torso(img, phase):
+    """Cabeça, moletom e braços; o quadril de calça é completado onde a coxa passava."""
+    keep = mask_of(img.shape, [(28, 117), (142, 117), (142, 134), (108, 134), (104, 137), (92, 138), (80, 136),
+                               (70, 129), (60, 120), (55, 126), (50, 135), (38, 137), (28, 126)])
+    keep[:118] = True
+    hips = [(58, 117), (103, 117), (102, 136), (94, 143), (82, 146), (70, 142), (61, 134)]
+    pelvis = Image.new("RGBA", (img.shape[1], img.shape[0]))
+    ImageDraw.Draw(pelvis).polygon(hips, fill=tuple(img[146, 70]), outline=OUTLINE)
+    # Por cima do preenchimento entra o jeans original, para o quadril manter a textura do desenho.
+    pelvis.alpha_composite(Image.fromarray(cut(img, mask_of(img.shape, hips)), "RGBA"))
+    pelvis.alpha_composite(Image.fromarray(cut(img, keep), "RGBA"))
+    swing = 5.0 * np.cos(2 * np.pi * phase)
+    return warp(np.array(pelvis), [(40, 126, -swing, 0), (34, 114, -swing * 0.6, 0), (130, 115, swing, 0),
+                                   (118, 120, swing * 0.6, 0)],
+                [(90, 30), (90, 65), (85, 100), (65, 140), (95, 140)])
+
+
+CARA_TRANQUILO = {
+    "source": "walk2", "foot_from": "flash",
+    "hip": (82.0, 132.0),
+    "thigh_knee": (101.0, 156.0), "shin_knee": (101.0, 156.0), "shin_ankle": (103.0, 175.0), "foot_ankle": (103.0, 175.0),
+    "thigh": [(72, 137), (80, 132), (94, 134), (104, 140), (112, 152), (114, 158), (106, 165), (94, 166), (88, 158),
+              (80, 150), (73, 146)],
+    "shin": [(90, 150), (111, 148), (116, 156), (117, 163), (113, 170), (104, 177), (95, 176), (91, 169), (89, 158)],
+    "foot": [(92, 180), (97, 176), (108, 172), (112, 171), (117, 173), (127, 176), (132, 180), (132, 191), (93, 191),
+             (92, 186)],
+    "torso": cara_torso,
+    "far_hip": (-8.0, -2.0),
+    "near_tint": None,
+    "far_tint": {"thigh": (0.72, 0.72, 0.78), "shin": (0.72, 0.72, 0.78), "foot": (0.76, 0.76, 0.8)},
+    "center": -1.0, "ground": 175.0, "stride": 26.0, "lift": 12.0, "bob": 3.0, "arm_top": 0,
+    "shadow": 189, "oval_shadow": True,
+}
+
+
+# ---------------------------------------------------------------- Sahur (walk2.png)
+def sahur_torso(img, phase):
+    """Corpo e braços do original, com a base do tronco fechada onde a coxa passava."""
+    keep = np.zeros(img.shape[:2], dtype=bool)
+    keep[:121] = True
+    pelvis = Image.new("RGBA", (img.shape[1], img.shape[0]))
+    draw = ImageDraw.Draw(pelvis)
+    body, shade = tuple(img[110, 70]), tuple(img[120, 49])
+    draw.polygon([(44, 116), (86, 116), (84, 128), (77, 139), (66, 144), (54, 143), (46, 134)], fill=body,
+                 outline=OUTLINE)
+    draw.polygon([(45, 116), (54, 116), (51, 130), (58, 141), (50, 137), (46, 130)], fill=shade)
+    pelvis.alpha_composite(Image.fromarray(cut(img, keep), "RGBA"))
+    swing = 6.0 * np.cos(2 * np.pi * phase)
+    return warp(np.array(pelvis), [(22, 108, -swing, 0), (30, 92, -swing * 0.5, 0), (133, 102, swing, 0),
+                                   (112, 108, swing * 0.5, 0)],
+                [(85, 30), (80, 65), (68, 100), (60, 125), (78, 125)])
+
+
+SAHUR = {
+    "source": "walk2",
+    "hip": (71.0, 133.0),
+    "thigh_knee": (91.0, 153.0), "shin_knee": (91.0, 153.0), "shin_ankle": (93.0, 175.0), "foot_ankle": (93.0, 175.0),
+    "thigh": [(62, 133), (66, 128), (72, 126), (79, 128), (87, 133), (101, 142), (104, 150), (100, 157), (90, 156),
+              (80, 150), (69, 144), (63, 138)],
+    "shin": [(84, 146), (104, 144), (103, 158), (102, 170), (100, 176), (85, 178), (84, 162), (83, 154)],
+    "foot": [(84, 170), (100, 168), (104, 171), (112, 169), (124, 170), (127, 177), (119, 186), (104, 190), (88, 192),
+             (81, 185), (82, 176)],
+    "torso": sahur_torso,
+    "far_hip": (-7.0, -2.0),
+    "near_tint": None,
+    "far_tint": {"thigh": (0.8, 0.68, 0.65), "shin": (0.8, 0.68, 0.65), "foot": (0.8, 0.68, 0.65)},
+    "center": -3.0, "ground": 175.0, "stride": 26.0, "lift": 12.0, "bob": 5.0, "arm_top": 0,
+}
+
+# ------------------------------------------------- Sahur God e Sahur Evil (walk2.png)
+def winged_torso(img, phase, rows, extras, hips, body, shade, shade_poly, hands, pins, darkest=110):
+    """Tronco, asas e braços do original, com o quadril fechado onde a coxa passava."""
+    keep = np.zeros(img.shape[:2], dtype=bool)
+    keep[:rows] = True
+    for polygon in extras:
+        keep |= mask_of(img.shape, polygon)
+    pelvis = Image.new("RGBA", (img.shape[1], img.shape[0]))
+    draw = ImageDraw.Draw(pelvis)
+    draw.polygon(hips, fill=tuple(img[body[1], body[0]]), outline=OUTLINE)
+    draw.polygon(shade_poly, fill=tuple(img[shade[1], shade[0]]))
+    # O sombreado do original por cima, sem os traços da perna que passava ali.
+    painted = mask_of(img.shape, hips) & (img[..., 3] > 0) & (img[..., :3].astype(int).sum(2) > darkest)
+    pelvis.alpha_composite(Image.fromarray(cut(img, painted), "RGBA"))
+    ImageDraw.Draw(pelvis).line(hips + [hips[0]], fill=OUTLINE)
+    pelvis.alpha_composite(Image.fromarray(cut(img, keep), "RGBA"))
+    swing = 5.0 * np.cos(2 * np.pi * phase)
+    return warp(np.array(pelvis), [(x, y, swing * amount, 0) for x, y, amount in hands], pins)
+
+
+def god_torso(img, phase):
+    extras = [[(48, 116), (68, 116), (74, 127), (73, 138), (66, 144), (56, 143), (48, 134)],
+              [(22, 112), (50, 112), (52, 133), (34, 141), (24, 134)],
+              [(94, 110), (132, 110), (130, 127), (96, 128)]]
+    return winged_torso(img, phase, 118, extras,
+                        [(62, 108), (86, 110), (87, 127), (84, 137), (76, 142), (66, 140), (60, 128)],
+                        (75, 110), (66, 116), [(63, 112), (68, 112), (66, 130), (72, 139), (65, 137), (61, 128)],
+                        [(60, 134, -1.0), (50, 112, -0.5), (118, 110, 1.0), (104, 112, 0.5)],
+                        [(88, 40), (88, 75), (80, 100), (30, 80), (76, 128)], darkest=640)
+
+
+def evil_torso(img, phase):
+    return winged_torso(img, phase, 121, [],
+                        [(63, 116), (87, 116), (86, 128), (80, 138), (72, 142), (63, 140), (56, 131), (57, 122)],
+                        (72, 114), (62, 120), [(63, 118), (68, 118), (62, 130), (68, 139), (62, 138), (57, 130)],
+                        [(138, 105, 1.0), (115, 112, 0.5)],
+                        [(90, 40), (90, 75), (80, 105), (40, 75), (72, 130)])
+
+
+SAHUR_GOD = {
+    "source": "walk2",
+    "hip": (80.0, 128.0),
+    "thigh_knee": (99.0, 149.0), "shin_knee": (99.0, 149.0), "shin_ankle": (99.0, 171.0), "foot_ankle": (99.0, 171.0),
+    "thigh": [(76, 133), (81, 128), (87, 126), (92, 129), (103, 138), (109, 145), (109, 152), (100, 156), (93, 150),
+              (84, 142), (78, 139)],
+    "shin": [(91, 146), (109, 143), (108, 160), (108, 170), (104, 175), (92, 175), (90, 162), (90, 152)],
+    "foot": [(90, 168), (94, 165), (108, 165), (112, 168), (122, 168), (129, 173), (127, 181), (116, 186), (90, 186),
+             (87, 178), (89, 172)],
+    "torso": god_torso,
+    "far_hip": (-7.0, -2.0),
+    "near_tint": None,
+    "far_tint": {"thigh": (0.8, 0.76, 0.78), "shin": (0.8, 0.76, 0.78), "foot": (0.8, 0.76, 0.78)},
+    "center": -6.0, "ground": 171.0, "stride": 24.0, "lift": 11.0, "bob": 4.0, "arm_top": 0,
+    "shadow": 190, "oval_shadow": True,
+}
+
+SAHUR_EVIL = {
+    "source": "walk2",
+    "hip": (79.0, 133.0),
+    "thigh_knee": (102.0, 150.0), "shin_knee": (102.0, 150.0), "shin_ankle": (96.0, 176.0), "foot_ankle": (96.0, 176.0),
+    "thigh": [(74, 137), (79, 132), (85, 130), (92, 134), (104, 140), (112, 146), (111, 154), (102, 158), (94, 151),
+              (84, 145), (77, 143)],
+    "shin": [(96, 148), (111, 145), (111, 158), (107, 167), (104, 177), (96, 180), (90, 178), (91, 166), (97, 157)],
+    "foot": [(86, 174), (92, 171), (103, 171), (108, 175), (117, 176), (127, 182), (128, 189), (118, 192), (104, 191),
+             (84, 189), (81, 182), (83, 176)],
+    "torso": evil_torso,
+    "far_hip": (-7.0, -2.0),
+    "near_tint": None,
+    "far_tint": {"thigh": (0.68, 0.6, 0.62), "shin": (0.68, 0.6, 0.62), "foot": (0.68, 0.6, 0.62)},
+    "center": -6.0, "ground": 176.0, "stride": 28.0, "lift": 12.0, "bob": 5.0, "arm_top": 0,
+    "shadow": 192, "oval_shadow": True,
+}
+
+CHARACTERS = {"dogge": DOGGE, "soldier": SOLDIER, "gadigago": GADIGAGO, "tank": TANK, "troll_face": TROLL_FACE,
+              "cara_tranquilo": CARA_TRANQUILO, "sahur": SAHUR,
+              "sahur_god": SAHUR_GOD, "sahur_evil": SAHUR_EVIL}
 
 # O Ninja anda agachado, com os pés afastados: cada perna dá o seu passo sem cruzar com a outra.
 # Usa o mesmo boneco de recorte do pulo (rig_data.NINJA), tirado da guarda.

@@ -1,17 +1,19 @@
 extends TestCase
-## Quadros extras (dez personagens): carga, andar refeito, pulo, apoio e quem ficou de fora.
+## Quadros extras (catorze personagens): carga, andar refeito, pulo, apoio e quem ficou de fora.
 
 const TRIAL: Array[StringName] = [
 	&"dogge", &"gadigago", &"orc", &"soldier", &"ninja", &"mystic", &"tank", &"dogking",
-	&"poseidon", &"troll_face",
+	&"poseidon", &"troll_face", &"cara_tranquilo", &"sahur", &"sahur_god", &"sahur_evil",
 ]
 ## Quem tem o andar refeito, com as duas pernas se mexendo.
 const STRIDING: Array[StringName] = [
 	&"dogge", &"gadigago", &"soldier", &"ninja", &"tank", &"dogking", &"troll_face", &"poseidon",
+	&"cara_tranquilo", &"sahur", &"sahur_god", &"sahur_evil",
 ]
 ## Quem tem a aura de seis quadros feita a partir das artes do autor.
 const AURA: Array[StringName] = [
 	&"orc", &"soldier", &"ninja", &"mystic", &"tank", &"dogking", &"poseidon", &"troll_face",
+	&"cara_tranquilo", &"sahur", &"sahur_god", &"sahur_evil",
 ]
 
 
@@ -90,7 +92,7 @@ func test_rigged_frames_stand_where_the_fighter_is() -> void:
 
 
 func test_other_fighters_are_unchanged() -> void:
-	var sprites := FighterSprites.load_for(&"sahur")
+	var sprites := FighterSprites.load_for(&"sea_beast")
 	check_eq(sprites.frame_count(&"jump"), 0, "sem pulo novo")
 	check_eq(sprites.frame_count(&"idle"), 1, "parado como antes")
 	check(sprites.extended.is_empty(), "nenhuma animação trocada")

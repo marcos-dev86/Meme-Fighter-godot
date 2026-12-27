@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Animação de carregar aura do Orc, do Soldado, do Ninja, do Mystic, do Tank, do Dog King,
-do Poseidon e do Troll Face.
+do Poseidon, do Troll Face, do Cara Tranquilo e do Sahur.
 
 Orc e Soldado partem das artes-chave do autor, reduzidas em tools/art/aura/<personagem>.png.
 Os demais partem do próprio charge.png original, que não é alterado. Saem seis quadros em
@@ -164,11 +164,94 @@ CHARACTERS = {
         "rocks": [[(40, 96), (72, 96), (72, 135), (40, 135)], [(38, 142), (72, 142), (72, 176), (38, 176)],
                   [(155, 96), (188, 96), (188, 135), (155, 135)], [(162, 140), (197, 140), (197, 178), (162, 178)]],
     },
+    "cara_tranquilo": {
+        "original": True,
+        "wave": 0.6,
+        "feet": (104, 192),
+        "under": 8,
+        "waist": 148,
+        "body": [(84, 52), (98, 50), (102, 66), (104, 52), (118, 51), (121, 66), (140, 70), (159, 70), (168, 81),
+                 (168, 100), (160, 108), (128, 110), (134, 118), (142, 128), (142, 142), (134, 150), (130, 158),
+                 (137, 176), (146, 182), (146, 193), (114, 193), (112, 178), (104, 162), (96, 176), (90, 193),
+                 (62, 193), (62, 182), (70, 172), (76, 158), (78, 148), (66, 146), (61, 130), (64, 114), (80, 102),
+                 (88, 100), (86, 84), (90, 70), (84, 62)],
+        "flutter": [((92, 54), (-2, 1)), ((111, 53), (2, 1))],
+        "still": [(110, 88), (100, 125), (100, 150), (75, 188), (130, 188), (70, 132), (136, 132)],
+        "rocks": [[(46, 86), (70, 86), (70, 112), (46, 112)], [(33, 140), (51, 140), (51, 161), (33, 161)],
+                  [(151, 126), (178, 126), (178, 156), (151, 156)], [(160, 159), (179, 159), (179, 177), (160, 177)]],
+    },
+    "sahur": {
+        "original": True,
+        "wave": 0.6,
+        "feet": (114, 195),
+        "under": 5,
+        "waist": 150,
+        "body": [(104, 58), (118, 50), (146, 50), (158, 60), (161, 80), (155, 104), (151, 116), (160, 118),
+                 (168, 114), (180, 120), (182, 136), (174, 145), (158, 145), (142, 143), (139, 150), (157, 156),
+                 (162, 168), (156, 182), (169, 186), (173, 197), (123, 198), (120, 188), (132, 170), (122, 163),
+                 (108, 164), (96, 174), (90, 186), (95, 195), (56, 198), (56, 188), (70, 174), (80, 160),
+                 (90, 150), (92, 142), (80, 142), (65, 140), (60, 128), (61, 112), (74, 106), (88, 110),
+                 (96, 116), (98, 100), (100, 80), (100, 66)],
+        "flutter": [((70, 122), (-2, -2)), ((172, 128), (2, -2))],
+        "still": [(130, 62), (128, 92), (118, 140), (76, 190), (148, 190)],
+        "rocks": [[(38, 78), (58, 78), (58, 100), (38, 100)], [(33, 135), (58, 135), (58, 165), (33, 165)],
+                  [(183, 78), (202, 78), (202, 100), (183, 100)], [(182, 137), (206, 137), (206, 166), (182, 166)]],
+    },
+    "sahur_god": {
+        "original": True,
+        "wave": 0.6,
+        "fill_min_g": 215,
+        "clean_band": 6,
+        "feet": (117, 188),
+        "under": 12,
+        "waist": 150,
+        "body": [(112, 46), (138, 44), (158, 49), (165, 57), (158, 66), (150, 69), (159, 76), (160, 90), (170, 80),
+                 (186, 67), (191, 73), (190, 88), (187, 106), (182, 122), (171, 131), (156, 136), (164, 141),
+                 (171, 150), (170, 160), (160, 163), (152, 160), (153, 170), (171, 178), (173, 190), (160, 193),
+                 (130, 192), (126, 182), (131, 170), (122, 162), (124, 174), (122, 189), (97, 190), (96, 180),
+                 (99, 172), (90, 177), (89, 191), (57, 191), (56, 180), (64, 169), (80, 163), (90, 157),
+                 (76, 160), (71, 148), (77, 138), (86, 130), (72, 126), (64, 112), (55, 98), (49, 84), (49, 65),
+                 (60, 65), (80, 78), (97, 84), (105, 93), (114, 90), (115, 76), (120, 68), (110, 60), (108, 52)],
+        "flutter": [((58, 72), (-2, -2)), ((186, 74), (2, -2))],
+        "still": [(135, 56), (135, 92), (120, 135), (85, 150), (160, 150), (70, 186), (150, 188)],
+        "rocks": [[(31, 111), (57, 111), (57, 139), (31, 139)], [(25, 141), (45, 141), (45, 163), (25, 163)],
+                  [(39, 168), (53, 168), (53, 182), (39, 182)], [(183, 112), (208, 112), (208, 141), (183, 141)],
+                  [(188, 144), (215, 144), (215, 171), (188, 171)]],
+    },
+    "sahur_evil": {
+        "original": True,
+        "wave": 0.6,
+        "rock_max": 110,
+        "clean_band": 8,
+        "keep": [[(98, 78), (120, 78), (120, 102), (98, 102)]],
+        "feet": (128, 190),
+        "under": 10,
+        "waist": 150,
+        "body": [(108, 45), (126, 43), (134, 57), (146, 58), (150, 45), (163, 49), (169, 66), (165, 82), (168, 100),
+                 (180, 72), (190, 70), (209, 90), (215, 113), (202, 110), (196, 122), (180, 123), (172, 128),
+                 (185, 131), (191, 144), (185, 153), (170, 155), (158, 141), (150, 136), (153, 150), (165, 164),
+                 (169, 180), (181, 184), (181, 193), (140, 193), (137, 180), (133, 166), (126, 160), (116, 171),
+                 (110, 182), (108, 193), (73, 193), (73, 182), (89, 171), (100, 159), (114, 146), (120, 134),
+                 (110, 137), (104, 150), (90, 156), (77, 149), (77, 132), (88, 123), (68, 128), (64, 113),
+                 (49, 113), (47, 101), (28, 93), (33, 82), (59, 69), (80, 65), (97, 72), (105, 92), (118, 89),
+                 (113, 76), (107, 60)],
+        "flutter": [((34, 90), (-2, -2)), ((210, 108), (2, -2))],
+        "still": [(132, 62), (138, 90), (132, 130), (90, 140), (172, 140), (90, 188), (160, 188)],
+        "rocks": [[(28, 109), (57, 109), (57, 151), (28, 151)], [(61, 145), (78, 145), (78, 168), (61, 168)],
+                  [(29, 161), (53, 161), (53, 189), (29, 189)], [(204, 111), (229, 111), (229, 143), (204, 143)],
+                  [(188, 146), (205, 146), (205, 168), (188, 168)], [(193, 165), (215, 165), (215, 189), (193, 189)]],
+    },
 }
 
 
 def flame_colored(char, rgb):
     r, g, b = (rgb[..., i].astype(int) for i in range(3))
+    if char == "sahur_god":
+        # Fogo amarelo e branco; os contornos laranja das asas e da auréola seguram o corpo.
+        return g > 165
+    if char == "sahur_evil":
+        # Corpo e fogo são vermelhos: o que separa os dois é o contorno quase preto.
+        return r > 75
     if char == "orc":
         return (g > 170) | ((g > 80) & (r < 40))
     if char == "ninja":
@@ -181,6 +264,12 @@ def flame_colored(char, rgb):
         return (r > 90) & (b > 120)
     if char == "troll_face":
         return r > 62
+    if char == "cara_tranquilo":
+        # As chamas azuis e brancas; a calça também é azul, mas fica presa no contorno.
+        return ((b > 150) & (b > r + 60)) | ((r > 180) & (g > 220))
+    if char == "sahur":
+        # Só o amarelo claro em volta do corpo: o laranja do personagem é igual ao do fogo.
+        return g > 170
     return (b > 215) & (b >= r)
 
 
@@ -316,6 +405,12 @@ def build(char, force):
     art[TOP_ROOM + feet_y:, left:left + img.shape[1]] = np.array(below)
     mask = np.zeros(art.shape[:2], bool)
     mask[TOP_ROOM:TOP_ROOM + feet_y, left:left + img.shape[1]] = body_mask(char, img)[:feet_y]
+    if "keep" in cfg:
+        # Pedaço do corpo com a mesma cor do fogo e sem contorno fechado.
+        inside = Image.new("1", (art.shape[1], art.shape[0]))
+        for polygon in cfg["keep"]:
+            ImageDraw.Draw(inside).polygon([(x + left, y + TOP_ROOM) for x, y in polygon], fill=1)
+        mask |= (np.array(inside) > 0) & (art[..., 3] > 0) & binary_dilation(mask, iterations=12)
     body = np.where(mask[..., None], art, 0).astype(np.uint8)
     # Atrás do corpo continua a chama, para não abrir buraco quando ele se mexe.
     flames = art.copy()
@@ -324,10 +419,21 @@ def build(char, force):
     for rock, _ in rocks:
         loose |= rock & ~mask
     holes = mask | loose
-    known = ~mask & (art[..., 3] > 0)
+    if "clean_band" in cfg:
+        # Restos de contorno em volta do corpo viravam riscos no fogo quando ele se mexia.
+        dim = art[..., :3].astype(int).sum(2) < 330
+        for rock, _ in rocks:
+            dim &= ~rock
+        band = binary_dilation(holes, iterations=cfg["clean_band"])
+        band[TOP_ROOM + feet_y - 6:] = False
+        holes |= band & dim & (art[..., 3] > 0)
+    known = ~mask & ~holes & (art[..., 3] > 0)
     if rocks:
         # Em volta da pedra fica o contorno escuro: o buraco é preenchido só com chama.
         known &= ~binary_dilation(holes, iterations=2) & flame_colored(char, art)
+    if "fill_min_g" in cfg:
+        # Só o fogo claro tapa o buraco: o laranja das bordas deixava manchas.
+        known &= ~binary_dilation(holes, iterations=6) & (art[..., 1] >= cfg["fill_min_g"])
     _, (iy, ix) = distance_transform_edt(~known, return_indices=True)
     flames[holes] = art[iy[holes], ix[holes]]
     if cfg.get("open_gaps"):
