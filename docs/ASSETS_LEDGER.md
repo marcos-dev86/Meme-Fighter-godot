@@ -40,6 +40,10 @@ O teste `tests/data/test_assets_ledger.gd` confere que todas as pastas de assets
 | `assets/textures/` | 23 | autoral-confirmado | Conteúdo visual/sonoro de interface informado pelo desenvolvedor como criado por ele manualmente ou por scripts e enviado no pacote assets.zip. |
 | `assets/ui/` | 9 | autoral-confirmado | Conteúdo visual/sonoro de interface informado pelo desenvolvedor como criado por ele manualmente ou por scripts e enviado no pacote assets.zip. |
 
+## Quadros extras recriados (dez/2026)
+
+Os 472 PNGs de `assets/sprites-v2-extra/` (Dogge, Gadigago, Orc, Soldado, Ninja, Mystic, Poseidon, Troll Face, Sahur God e Sahur Evil) foram substituídos pela arte recriada e enviada pelo autor (sem furos, em molduras 256x256). Para o combate continuar alinhado, cada desenho foi encaixado na moldura anterior: 420 sem reamostragem e 52, que vinham reduzidos, ampliados por vizinho mais próximo. Onde a arte nova não tem a sombra do chão, os pés foram apoiados na linha do chão. Tank, Dog King, Cara Tranquilo e Sahur não têm quadros extras nesta pasta.
+
 ## Observação sobre áudio
 
 O pacote contém 74 arquivos em `assets/audio/`. Eles foram mantidos nesta etapa, pois não há evidência suficiente neste ambiente para determinar individualmente quais têm licença autorizada ou não. A revisão e eventual remoção devem considerar cada arquivo, sua fonte e os termos de uso aplicáveis.

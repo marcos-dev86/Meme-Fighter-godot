@@ -21,6 +21,7 @@ const DEFAULTS := {
 	],
 	"frames_owned": ["frame_default"],
 	"fighters_unlocked": ["dogge", "gadigago"],
+	"fighters_earned": [],
 	"sets": {
 		"bosses": [], "islands": [], "clears": [], "fighters": ["dogge", "gadigago"],
 		"cosmetics": [], "avatars": ["dogge", "gadigago"],
@@ -86,7 +87,7 @@ func load_profile() -> void:
 		if key in ["stats", "achievements", "sets"]:
 			if loaded is Dictionary:
 				data[key] = loaded.duplicate(true)
-		elif key in ["avatars_owned", "backgrounds_owned", "frames_owned", "fighters_unlocked"]:
+		elif key in ["avatars_owned", "backgrounds_owned", "frames_owned", "fighters_unlocked", "fighters_earned"]:
 			if loaded is Array:
 				data[key] = loaded.duplicate(true)
 		elif typeof(loaded) == typeof(DEFAULTS[key]):
@@ -133,7 +134,7 @@ func set_value(key: String, value: Variant) -> void:
 		save()
 		changed.emit()
 		return
-	if key in ["avatars_owned", "backgrounds_owned", "frames_owned", "fighters_unlocked"]:
+	if key in ["avatars_owned", "backgrounds_owned", "frames_owned", "fighters_unlocked", "fighters_earned"]:
 		if not value is Array:
 			return
 		data[key] = value.duplicate(true)
@@ -276,6 +277,39 @@ func unlock_fighter(id: String) -> bool:
 	save()
 	changed.emit()
 	return true
+
+## Liberado na história (chefe ou Torre), mas ainda à venda; quem já comprou também conta.
+func is_fighter_earned(id: String) -> bool:
+	return is_fighter_unlocked(id) or (data.get("fighters_earned", []) as Array).has(id)
+
+func earn_fighter(id: String) -> bool:
+	if id.is_empty() or is_fighter_earned(id):
+		return false
+	var earned: Array = (data.get("fighters_earned", []) as Array).duplicate()
+	earned.append(id)
+	data["fighters_earned"] = earned
+	save()
+	changed.emit()
+	return true
+
+func spend_diamonds(amount: int) -> bool:
+	if amount < 0 or int(data.get("diamonds", 0)) < amount:
+		return false
+	data["diamonds"] = int(data["diamonds"]) - amount
+	save()
+	changed.emit()
+	return true
+
+## Retorna: "purchased", "owned", "locked" ou "poor".
+func buy_fighter(id: String, price: int) -> String:
+	if is_fighter_unlocked(id):
+		return "owned"
+	if not is_fighter_earned(id):
+		return "locked"
+	if not spend_diamonds(price):
+		return "poor"
+	unlock_fighter(id)
+	return "purchased"
 
 ## Retorna: "purchased", "owned", "locked", "poor" ou "invalid".
 func purchase_profile_item(kind: String, id: String, price: int, requires_fighter: bool = false) -> String:
@@ -438,7 +472,7 @@ func _migrate_profile_values() -> void:
 		"#4DA6FF": "frame_pixel", "#37E2FF": "frame_neon", "#FF6A1A": "frame_fire",
 		"#FF4D4D": "frame_rainbow", "#B05CFF": "frame_rainbow"
 	}
-	for key: String in ["avatars_owned", "backgrounds_owned", "frames_owned", "fighters_unlocked"]:
+	for key: String in ["avatars_owned", "backgrounds_owned", "frames_owned", "fighters_unlocked", "fighters_earned"]:
 		if not (data.get(key, []) is Array):
 			data[key] = DEFAULTS[key].duplicate(true)
 	# Converte tanto o item equipado quanto itens guardados em arrays de versões anteriores.

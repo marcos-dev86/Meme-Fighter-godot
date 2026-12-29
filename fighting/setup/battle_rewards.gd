@@ -97,5 +97,6 @@ static func _grant_daily(profile: Node, amount: int, day: int, earned: Dictionar
 
 
 static func _unlock(profile: Node, id: String, earned: Dictionary) -> void:
-	if profile.call("unlock_fighter", id):
+	# fica à venda na seleção: a compra com diamantes é que libera (rosterState.ts)
+	if profile.call("earn_fighter", id):
 		(earned["unlocked"] as Array[String]).append(id)

@@ -48,3 +48,12 @@ Projeto: **porte e melhoria do Meme Fighter RPG (React Native/Expo) para a Godot
 2. Assets visuais e autoria dos personagens já foram confirmados pelo desenvolvedor; não voltar a solicitar confirmação por sprite. As pendências restantes estão em `DECISIONS.md`.
 3. Validar a nova loja do perfil na Godot 4.8.x: compra com saldo suficiente/insuficiente, avatar de lutador bloqueado/liberado, compra de NPC, equipamento e persistência após reiniciar.
 4. Validar o foco de teclado/controle em cada tela e a navegação completa da seleção do VERSUS (P1, CPU e P2 humano).
+
+## Interfaces do projeto Expo (dez/2026)
+
+- Novas telas em `screens/` (Versus, Mundos, Missões, Progresso e peças comuns) e regras em `systems/` (mundos, ranking, dados de história). Perfil e Conquistas foram refeitos em `scripts/main.gd`.
+- `data/story_characters.json` e `data/missions.json` foram extraídos dos módulos TypeScript da referência; `data/i18n.json` ganhou os textos que faltavam.
+- Mundos são gravados em `user://worlds.json` e o ranking em `user://versus_ranking.json`.
+- Chefes e Torre agora liberam o lutador para compra (`fighters_earned`); a compra com diamantes o torna jogável, como no original.
+- Pendente: mundo aberto. Sem ele as missões de história não avançam e várias categorias do Progresso ficam zeradas. Lojas, inventário e Pontos de Poder seguem pendentes.
+- Torre (com ranking local), Status, Árvore de Habilidades (consulta), Opções, música e sons de menu seguem o original. A árvore vem de `data/skill_trees.json`; aprender habilidades ainda depende de níveis e efeitos de combate.

@@ -4,21 +4,6 @@ const GOLD := Color(1.0, 0.843, 0.0)
 const GOLD_LIGHT := Color(1.0, 0.914, 0.659)
 const PANEL := Color(0.025, 0.031, 0.094, 0.88)
 const PANEL_SOFT := Color(0.035, 0.04, 0.11, 0.76)
-const SCENE_SCRIMS := {
-	"lava": Color(20.0 / 255.0, 4.0 / 255.0, 2.0 / 255.0),
-	"ice": Color(4.0 / 255.0, 8.0 / 255.0, 26.0 / 255.0),
-	"shadow": Color(8.0 / 255.0, 2.0 / 255.0, 16.0 / 255.0),
-	"tree": Color(22.0 / 255.0, 10.0 / 255.0, 6.0 / 255.0),
-	"sunset": Color(8.0 / 255.0, 6.0 / 255.0, 30.0 / 255.0),
-	"trio": Color(24.0 / 255.0, 2.0 / 255.0, 2.0 / 255.0),
-	"battle": Color(4.0 / 255.0, 14.0 / 255.0, 30.0 / 255.0),
-	"city": Color(3.0 / 255.0, 3.0 / 255.0, 14.0 / 255.0),
-	"casino": Color(8.0 / 255.0, 4.0 / 255.0, 20.0 / 255.0),
-	"cave": Color(4.0 / 255.0, 2.0 / 255.0, 12.0 / 255.0),
-	"forest": Color(6.0 / 255.0, 3.0 / 255.0, 18.0 / 255.0),
-	"duel": Color(10.0 / 255.0, 20.0 / 255.0, 34.0 / 255.0),
-	"sea": Color(2.0 / 255.0, 16.0 / 255.0, 34.0 / 255.0)
-}
 const BLUE := Color(0.42, 0.59, 1.0)
 const GREEN := Color(0.30, 0.86, 0.46)
 const LANGUAGES := ["pt", "en", "es", "fr", "ja"]
@@ -51,8 +36,6 @@ const FIGHTER_NAMES := {
 const VERSUS_ALL_FIGHTERS := true
 ## Chefes do modo história: não são jogáveis no Versus.
 const STORY_BOSSES: Array[String] = ["green_dragon", "ice_dragon", "shadow_dragon", "sea_beast"]
-const VERSUS_COLUMNS := 7
-const VERSUS_DIRECTION_KEYS: Array[Key] = [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_A, KEY_D, KEY_W, KEY_S]
 const STAGE_COUNT := 13
 const STAGE_NAMES := ["Montanhas", "Vila", "Rio Outonal", "Vulcão", "Neve", "Trevas", "Ilha Misteriosa", "Cassino", "Floresta", "Acampamento", "Praia", "Caverna", "Mar Aberto"]
 const BATTLE_SCENE: PackedScene = preload("res://screens/battle/battle_screen.tscn")
@@ -117,18 +100,31 @@ var selected_character := "dogge"
 var rival_character := "gadigago"
 var selected_stage := 1
 var selected_slot := 0
-var slot_created := [false, false, false]
-var slot_names := ["", "", ""]
-var extra_slots := 0
-var new_world_mode := false
-var new_world_name := "Meu Mundo"
+## -2 = lista de mundos, -1 = novo, 0 ou mais = editando aquele espaço.
+var world_form := -2
+var world_tab := "general"
+var world_selecting := false
+var world_buy_confirm := false
+var world_message := ""
+var world_error := false
+var new_world_name := ""
+var new_world_difficulty := "medium"
+var new_world_character := "dogge"
+var world_session := 0
+var missions_tab := "story"
+var ranking_confirm := false
+var versus_items_on := true
+var versus_rerolls := 1
+var selected_skill_id := ""
+var tower_run_id := ""
+var _scroll_memory: Dictionary = {}
+var _splash: VersusSplash = null
 var world_pause := false
 ## Luta pedida pela tela atual (nula: Versus com as escolhas atuais) e a tela em andamento.
 var pending_setup: BattleSetup = null
 var battle_screen: BattleScreen = null
 var versus_offer: Array[StringName] = []
 var versus_picks: Array[StringName] = []
-var versus_rerolled := false
 var tutorial_step := 0
 var ending_step := 0
 var cutscene_step := 0
@@ -160,14 +156,13 @@ func _ready() -> void:
 	lang = str(Settings.get_value("game", "language"))
 	_sync_options_from_settings()
 	get_viewport().size_changed.connect(_render)
+	Ui.feedback = _setup_button_feedback
+	var toast := AchievementToast.new()
+	toast.describe = _describe_achievement
+	add_child(toast)
 	_render()
-
-## Na escolha do lutador as setas são lidas antes do foco dos botões,
-## senão elas movem só o foco e o personagem escolhido não muda.
-func _input(event: InputEvent) -> void:
-	if page == "versus" and versus_step == "characters" and event is InputEventKey:
-		if (event as InputEventKey).keycode in VERSUS_DIRECTION_KEYS:
-			_unhandled_input(event)
+	if page == "home" and ProfileData.get_stat("nick_set") == 0:
+		_show_nickname_dialog(true)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey):
@@ -187,39 +182,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		get_viewport().set_input_as_handled()
 		return
-	if page != "versus" or versus_step != "characters":
-		return
-	var pickable := _versus_pickable_fighters()
-	if pickable.is_empty():
-		return
-	var index := pickable.find(versus_cursor)
-	if index < 0:
-		index = 0
-	if key in [KEY_LEFT, KEY_A]:
-		index = posmod(index - 1, pickable.size())
-	elif key in [KEY_RIGHT, KEY_D]:
-		index = posmod(index + 1, pickable.size())
-	elif key in [KEY_UP, KEY_W]:
-		index = posmod(index - VERSUS_COLUMNS, pickable.size())
-	elif key in [KEY_DOWN, KEY_S]:
-		index = posmod(index + VERSUS_COLUMNS, pickable.size())
-	elif key in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
-		_confirm_versus_character()
-		get_viewport().set_input_as_handled()
-		return
-	elif key == KEY_BACKSPACE and versus_pick_side == 2:
-		versus_pick_side = 1
-		versus_cursor = versus_locked_p1
-		versus_armed = true
-		_render()
-		get_viewport().set_input_as_handled()
-		return
-	else:
-		return
-	versus_cursor = pickable[index]
-	versus_armed = true
-	_render()
-	get_viewport().set_input_as_handled()
 
 func _sync_options_from_settings() -> void:
 	options_values["master"] = Settings.get_value("audio", "master")
@@ -244,11 +206,28 @@ func _t(key: String, replacements: Dictionary = {}) -> String:
 	return value
 
 func _render() -> void:
-	# A luta continua viva quando a janela muda de tamanho.
+	# A luta continua viva quando a janela muda de tamanho; a tela "VS" também.
 	if page == "battle" and battle_screen != null and battle_screen.get_parent() == self:
 		return
+	if _splash != null and _splash.is_inside_tree() and page == "versus":
+		return
+	_splash = null
 	battle_screen = null
+	_track_world_time()
+	MenuAudio.page_changed(page)
+	var focused := get_viewport().gui_get_focus_owner()
+	var focused_name := String(focused.name) if focused != null and is_ancestor_of(focused) else ""
+	_remember_scroll(self)
+	var scene := str(SCREEN_SCENES.get(page, "sunset"))
+	var rail := page in ["home", "play", "options", "progress", "exit"] or (page == "status" and status_page == "hub")
+	var backdrop_key := "%s:%s" % [scene, not rail]
+	var backdrop: ArtBackdrop = null
 	for child: Node in get_children():
+		if child is AchievementToast:
+			continue
+		if child is ArtBackdrop and (child as ArtBackdrop).key == backdrop_key and not page in ["world", "battle", "ending", "cutscene"]:
+			backdrop = child as ArtBackdrop
+			continue
 		remove_child(child)
 		child.queue_free()
 	if page == "world":
@@ -267,30 +246,74 @@ func _render() -> void:
 		call_deferred("_focus_first_control")
 		return
 
-	var scene := str(SCREEN_SCENES.get(page, "sunset"))
-	var rail := page in ["home", "play", "options", "progress", "status", "exit"]
-	var dim := not rail
-	_draw_background(scene, dim)
-	var content := _make_content(rail)
+	if backdrop == null:
+		_draw_background(scene, not rail)
 	match page:
-		"home": _draw_home(content)
-		"play": _draw_play(content)
-		"options": _draw_options(content)
-		"slots": _draw_slots(content)
-		"versus": _draw_versus(content)
-		"ranking": _draw_ranking(content)
-		"profile": _draw_profile(content)
-		"controls": _draw_controls(content)
-		"inventory": _draw_inventory(content)
-		"missions": _draw_missions(content)
-		"progress": _draw_progress(content)
-		"status": _draw_status(content)
-		"skills": _draw_skills(content)
-		"tower": _draw_tower(content)
-		"tutorial": _draw_tutorial(content)
-		"exit": _draw_exit(content)
+		"versus": _draw_versus()
+		"slots": _draw_slots()
+		"profile": _draw_profile()
+		"tower": TowerView.build(self, _t, ProfileData.get_stat("tower_best"), _start_tower_run)
+		"skills": _draw_skill_tree()
+		"status":
+			if status_page == "hub":
+				_draw_status_hub(_make_content(true))
+			else:
+				_draw_status_page()
+		"ranking": VersusViews.ranking(self, FIGHTER_NAMES, ranking_confirm)
+		"missions": _draw_missions()
+		_:
+			var content := _make_content(rail)
+			match page:
+				"home": _draw_home(content)
+				"play": _draw_play(content)
+				"options": _draw_options(content)
+				"controls": _draw_controls(content)
+				"inventory": _draw_inventory(content)
+				"progress": _draw_progress(content)
+				"tutorial": _draw_tutorial(content)
+				"exit": _draw_exit(content)
 	_add_back_button()
-	call_deferred("_focus_first_control")
+	GemHud.attach(self, int(ProfileData.get_value("diamonds")))
+	_restore_scroll.call_deferred()
+	_restore_focus.call_deferred(focused_name)
+
+func _exit_tree() -> void:
+	Ui.release()
+
+func _screen_id() -> String:
+	return "|".join([page, versus_step, profile_tab, achievement_filter, missions_tab, option_page, status_page, str(world_form), world_tab])
+
+func _remember_scroll(node: Node) -> void:
+	for child: Node in node.get_children():
+		if child is ScrollContainer and child.has_meta("keep_scroll") and child.has_meta("screen"):
+			_scroll_memory["%s/%s" % [child.get_meta("screen"), child.name]] = (child as ScrollContainer).scroll_vertical
+		_remember_scroll(child)
+
+func _restore_scroll() -> void:
+	var screen := _screen_id()
+	var scrollers: Array[Node] = find_children("*", "ScrollContainer", true, false)
+	for node: Node in scrollers:
+		node.set_meta("screen", screen)
+	await get_tree().process_frame
+	for node: Node in scrollers:
+		if is_instance_valid(node):
+			(node as ScrollContainer).scroll_vertical = int(_scroll_memory.get("%s/%s" % [screen, node.name], 0))
+
+## Depois de reconstruir, o foco volta ao mesmo botão; sem ele, vai ao primeiro.
+func _restore_focus(node_name: String) -> void:
+	if not node_name.is_empty() and not node_name.begins_with("@"):
+		var same := find_child(node_name, true, false) as Button
+		if same != null and not same.disabled and same.is_inside_tree():
+			same.grab_focus()
+			return
+	_focus_first_control()
+
+func _track_world_time() -> void:
+	if page == "world" and world_session == 0:
+		world_session = Time.get_ticks_msec()
+	elif page != "world" and world_session != 0:
+		WorldSaves.add_play_time(selected_slot, int((Time.get_ticks_msec() - world_session) / 1000))
+		world_session = 0
 
 func _focus_first_control() -> void:
 	# Todas as telas ficam utilizáveis só com teclado/controle, sem exigir clique inicial.
@@ -318,46 +341,18 @@ func _find_focusable_control(node: Node) -> Control:
 	return null
 
 func _draw_background(scene: String, dim: bool) -> void:
-	var bg := TextureRect.new()
-	bg.texture = load("res://assets/scenes/scene_%s.webp" % scene)
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
-
-	var scrim_color: Color = SCENE_SCRIMS.get(scene, Color(0.025, 0.018, 0.11))
-	var gradient := Gradient.new()
-	gradient.colors = PackedColorArray([
-		Color(scrim_color, 0.72),
-		Color(scrim_color, 0.38),
-		Color(scrim_color, 0.0)
-	])
-	gradient.offsets = PackedFloat32Array([0.0, 0.58, 1.0])
-	var tex := GradientTexture2D.new()
-	tex.gradient = gradient
-	tex.fill_from = Vector2(0.0, 0.5)
-	tex.fill_to = Vector2(1.0, 0.5)
-	tex.width = 1280
-	tex.height = 720
-	var scrim := TextureRect.new()
-	scrim.texture = tex
-	scrim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	scrim.stretch_mode = TextureRect.STRETCH_SCALE
-	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(scrim)
-	if dim:
-		var overlay := ColorRect.new()
-		overlay.color = Color(scrim_color, 0.58)
-		overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(overlay)
+	var backdrop := ArtBackdrop.new()
+	add_child(backdrop)
+	backdrop.setup(scene, dim, bool(options_values.get("light", false)) or bool(options_values.get("reduce_fx", false)))
 
 func _make_content(rail: bool) -> VBoxContainer:
 	var box := VBoxContainer.new()
-	box.anchor_left = 0.022 if rail else 0.045
-	box.anchor_right = 0.52 if rail else 0.955
+	box.anchor_left = 0.0 if rail else 0.045
+	box.anchor_right = 0.0 if rail else 0.955
+	if rail:
+		box.offset_left = 24.0
+		var wide := page == "progress" or (page == "options" and option_page != "hub")
+		box.offset_right = 24.0 + (540.0 if wide else 270.0)
 	box.anchor_top = 0.014
 	box.anchor_bottom = 0.90
 	box.add_theme_constant_override("separation", 12)
@@ -434,6 +429,8 @@ func _button(parent: Control, text: String, callback: Callable, variant: String 
 	b.add_theme_color_override("font_color", ink)
 	b.add_theme_color_override("font_hover_color", ink)
 	b.add_theme_color_override("font_pressed_color", ink)
+	b.add_theme_color_override("font_focus_color", ink)
+	b.add_theme_color_override("font_hover_pressed_color", ink)
 	b.add_theme_color_override("font_disabled_color", Color(ink, 0.45))
 	b.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.18))
 	b.add_theme_constant_override("outline_size", 1)
@@ -465,7 +462,14 @@ func _button_style(face: Color, shade: Color) -> StyleBoxFlat:
 	sb.set_content_margin(SIDE_BOTTOM, 14)
 	return sb
 
+func _button_sound(button: Button) -> void:
+	# os retratos da seleção têm os próprios sons (FighterSelect)
+	if String(button.name).begins_with("Fighter_"):
+		return
+	MenuAudio.sfx("ui_back" if String(button.name) in ["Back", "FormBack", "Close", "BackToP1", "NickCancel", "BuyNo"] else "ui_confirm")
+
 func _setup_button_feedback(button: Button) -> void:
+	button.pressed.connect(_button_sound.bind(button))
 	button.focus_mode = Control.FOCUS_ALL
 	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	button.set_meta("mf_pointer_inside", false)
@@ -592,7 +596,9 @@ func _add_back_button() -> void:
 		return
 	var back := Button.new()
 	back.text = _t("back")
-	back.custom_minimum_size = Vector2(148, 42)
+	back.name = "Back"
+	back.custom_minimum_size = Vector2(108, 42)
+	back.add_theme_font_override("font", Ui.font(800))
 	back.position = Vector2(24, get_viewport_rect().size.y - 66)
 	back.z_index = 30
 	back.add_theme_font_size_override("font_size", 14)
@@ -612,6 +618,11 @@ func _add_back_button() -> void:
 	add_child(back)
 
 func _go_back() -> void:
+	if _splash != null:
+		return
+	if page == "versus" and versus_step == "characters":
+		versus_pick_side = 1
+		versus_armed = false
 	if page == "options" and option_page != "hub":
 		option_page = "hub"
 	elif page == "status" and status_page != "hub":
@@ -625,8 +636,10 @@ func _go_back() -> void:
 			versus_step = "characters"
 		else:
 			versus_step = "stage"
-	elif page == "slots" and new_world_mode:
-		new_world_mode = false
+	elif page == "slots" and world_selecting:
+		world_selecting = false
+	elif page == "slots" and world_form != -2:
+		world_form = -2
 	elif not navigation_stack.is_empty():
 		page = navigation_stack.pop_back()
 		world_pause = false
@@ -642,6 +655,12 @@ func _goto(target: String) -> void:
 	page = target
 	world_pause = false
 	if target == "options": option_page = "hub"
+	if target == "ranking": ranking_confirm = false
+	if target == "slots":
+		world_form = -2
+		world_selecting = false
+		world_buy_confirm = false
+		world_message = ""
 	if target == "status": status_page = "hub"
 	if target == "versus":
 		versus_step = "characters" if training_mode else "mode"
@@ -703,24 +722,6 @@ func _toggle_option(key: String) -> void:
 		PerfOverlay.set_overlay_visible(bool(options_values[key]))
 	_render()
 
-func _delete_slot(index: int) -> void:
-	if index < slot_created.size():
-		slot_created[index] = false
-		slot_names[index] = ""
-	_render()
-
-func _new_slot(index: int) -> void:
-	selected_slot = index
-	new_world_mode = true
-	_render()
-
-func _unlock_extra_slot() -> void:
-	if slot_created.size() < 4:
-		slot_created.append(false)
-		slot_names.append("")
-	extra_slots = 1
-	_render()
-
 func _select_fighter(id: String, first: bool) -> void:
 	if first:
 		selected_character = id
@@ -747,8 +748,14 @@ func _prepare_versus_cursor() -> void:
 func _toggle_item(id: StringName) -> void:
 	if versus_picks.has(id):
 		versus_picks.erase(id)
-	elif versus_picks.size() < ItemTable.PICK_COUNT:
+	else:
+		if versus_picks.size() >= ItemTable.PICK_COUNT:
+			versus_picks.pop_front()
 		versus_picks.append(id)
+	_render()
+
+func _toggle_versus_items() -> void:
+	versus_items_on = not versus_items_on
 	_render()
 
 func _draw_item_offer() -> void:
@@ -758,12 +765,15 @@ func _draw_item_offer() -> void:
 	versus_picks.clear()
 
 func _reroll_items() -> void:
-	versus_rerolled = true
+	if versus_rerolls <= 0:
+		return
+	versus_rerolls -= 1
 	_draw_item_offer()
 	_render()
 
 func _open_item_step() -> void:
-	versus_rerolled = false
+	versus_rerolls = 1
+	versus_items_on = true
 	_draw_item_offer()
 	_set_and_render("versus_step", "items")
 
@@ -801,7 +811,7 @@ func _advance_cutscene() -> void:
 		_render()
 
 func _draw_home(parent: VBoxContainer) -> void:
-	_image(parent, "res://assets/images/game-logo-gold.png", 176, 176)
+	_image(parent, "res://assets/images/game-logo-gold.png", 104, 104)
 	var actions := VBoxContainer.new()
 	actions.add_theme_constant_override("separation", 13)
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -839,7 +849,7 @@ func _draw_options(parent: VBoxContainer) -> void:
 		parent.add_child(hub)
 		for entry: Array in [["sound", "opt_cat_sound"], ["video", "opt_cat_video"], ["game", "opt_cat_game"], ["controls", "opt_cat_controls"], ["language", "options_language"], ["cutscenes", "opt_cat_cutscenes"]]:
 			var page_id: String = entry[0]
-			_button(hub, _t(entry[1]), func(): _set_and_render("option_page", page_id), "ghost", 280, 42)
+			_button(hub, _t(entry[1]), func(): _set_and_render("option_page", page_id), "primary", 220, 40)
 		return
 
 	var panel := _make_panel(parent, Color(0.025, 0.031, 0.094, 0.82), Color(1, 0.843, 0, 0.38), 16)
@@ -851,6 +861,7 @@ func _draw_options(parent: VBoxContainer) -> void:
 	panel.add_child(scroll)
 	var content := VBoxContainer.new()
 	content.custom_minimum_size.x = 360
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", 11)
 	scroll.add_child(content)
@@ -870,6 +881,8 @@ func _draw_options(parent: VBoxContainer) -> void:
 				_button(interval, "%ds" % seconds, func(): _set_option_and_render("autosave_interval", seconds), "primary" if int(options_values.get("autosave_interval", 30)) == seconds else "ghost", 66, 32)
 			for entry: Array in [["opt_tips", "tips"], ["opt_light_mode", "light"], ["opt_reduce_fx", "reduce_fx"], ["opt_fight_tutorial", "fight_tutorial"], ["opt_weather_particles", "weather"], ["opt_wave_anim", "waves"], ["opt_night_dark", "night"], ["opt_short_cutscenes", "cutscenes"]]:
 				_add_toggle(content, _t(entry[0]), entry[1])
+				if _has_key(str(entry[0]) + "_note"):
+					_label(content, _t(str(entry[0]) + "_note"), 10, Color(0.82, 0.85, 0.92))
 			var combo := _hbox(content, 8)
 			_label(combo, _t("opt_combo_fx"), 11, GOLD_LIGHT)
 			var preset := int(options_values.get("combo_preset", ComboManager.DEFAULT_PRESET))
@@ -895,8 +908,6 @@ func _draw_options(parent: VBoxContainer) -> void:
 			_label(content, _t("cutscenes_note"), 11, Color(0.88, 0.9, 1.0))
 			for idx in range(4):
 				_button(content, ["INTRODUÇÃO", "O RIVAL", "CHEFE", "FINAL"][idx], func(): _open_cutscene(idx), "ghost", 270, 38)
-	var footer := _hbox(parent, 8)
-	_button(footer, "← " + _t("back"), func(): _set_and_render("option_page", "hub"), "ghost", 180, 36)
 
 func _add_slider(parent: Control, label_text: String, key: String) -> void:
 	_label(parent, label_text, 13, GOLD)
@@ -922,64 +933,125 @@ func _open_cutscene(index: int) -> void:
 	cutscene_step = index
 	_goto("cutscene")
 
-func _create_world() -> void:
-	slot_created[selected_slot] = true
-	slot_names[selected_slot] = new_world_name if not new_world_name.is_empty() else "Meu Mundo"
+func _draw_slots() -> void:
+	var diamonds := int(ProfileData.get_value("diamonds"))
+	if world_selecting:
+		_draw_character_select()
+	elif world_form == -2:
+		WorldViews.list(self, diamonds, world_buy_confirm, world_message)
+	else:
+		var character := new_world_character
+		if world_form >= 0:
+			character = str(WorldSaves.world(world_form).get("character", "dogge"))
+		var unlocked := ProfileData.is_fighter_unlocked(character)
+		WorldViews.form(self, world_form, world_tab, new_world_name, new_world_difficulty, character, unlocked, world_error, _unlock_hint(character))
+
+func _open_world_form(slot: int) -> void:
+	world_form = slot
+	world_tab = "general"
+	world_error = false
+	var entry := WorldSaves.world(slot) if slot >= 0 else {}
+	new_world_name = str(entry.get("name", ""))
+	new_world_difficulty = str(entry.get("difficulty", "medium"))
+	if slot < 0:
+		new_world_character = "dogge"
+	_render()
+
+func _close_world_form() -> void:
+	world_form = -2
+	_render()
+
+func _submit_world_form() -> void:
+	if world_form >= 0:
+		world_error = not WorldSaves.update(world_form, {"name": new_world_name, "difficulty": new_world_difficulty})
+		if not world_error:
+			world_form = -2
+		_render()
+		return
+	var slot := WorldSaves.first_empty(WorldSaves.load_data())
+	if slot < 0 or not ProfileData.is_fighter_unlocked(new_world_character):
+		return
+	if not WorldSaves.create(slot, new_world_name, new_world_difficulty, new_world_character):
+		world_error = true
+		_render()
+		return
 	ProfileData.add_stat("worlds", 1)
 	ProfileData.add_stat("worlds_created", 1)
-	new_world_mode = false
+	world_form = -2
+	selected_slot = slot
+	selected_character = new_world_character
+	tutorial_step = 0
 	_goto("tutorial")
 
-func _draw_slots(parent: VBoxContainer) -> void:
-	if new_world_mode:
-		_draw_new_world(parent)
+func _play_world(slot: int) -> void:
+	var entry := WorldSaves.world(slot)
+	if entry.is_empty():
 		return
-	_title(parent, _t("slots_title"), 21)
-	_label(parent, _t("slots_diamonds", {"n": 0}), 13, GOLD_LIGHT, true)
-	var panel := _make_panel(parent, PANEL_SOFT, Color(1, 0.843, 0, 0.4), 10)
-	var cards := _hbox(panel, 10)
-	for idx in range(3 + extra_slots):
-		var card := _make_mini_card(cards, 190, 270)
-		_label(card, "%s %d" % [_t("slots_slot"), idx + 1], 13, GOLD, true)
-		if idx < slot_created.size() and slot_created[idx]:
-			_label(card, slot_names[idx], 16, Color.WHITE, true)
-			_label(card, _t("difficulty_medium"), 11, GOLD_LIGHT, true)
-			_label(card, "%s: 00:00" % _t("slots_played"), 10, Color(0.8, 0.83, 0.9), true)
-			_button(card, _t("slots_play"), func(): _set_fields({"selected_slot": idx}, "world"), "primary", 155, 38)
-			_button(card, _t("slots_delete"), func(): _delete_slot(idx), "danger", 155, 35)
-		else:
-			_label(card, _t("slots_empty"), 13, Color(0.8, 0.83, 0.9), true)
-			_button(card, _t("slots_new"), func(): _new_slot(idx), "primary", 155, 42)
-	if extra_slots == 0:
-		var buy := _make_mini_card(cards, 180, 270)
-		_label(buy, _t("slots_buy_title"), 13, GOLD, true)
-		_label(buy, _t("slots_buy_hint"), 11, Color(0.8, 0.83, 0.9), true)
-		_button(buy, _t("slots_buy_button", {"price": 100}), func(): _unlock_extra_slot(), "ghost", 150, 42)
+	selected_slot = slot
+	selected_character = str(entry.get("character", "dogge"))
+	_goto("world")
 
-func _draw_new_world(parent: VBoxContainer) -> void:
-	_title(parent, _t("slots_new_title"), 21)
-	var box := _make_panel(parent, PANEL, GOLD, 14)
-	_label(box, _t("slots_world_name"), 13, GOLD)
-	var edit := LineEdit.new()
-	edit.text = new_world_name
-	edit.placeholder_text = _t("slots_name_placeholder")
-	edit.max_length = 18
-	edit.custom_minimum_size = Vector2(280, 40)
-	edit.text_changed.connect(func(value: String): new_world_name = value)
-	box.add_child(edit)
-	_label(box, _t("slots_character"), 13, GOLD)
-	var characters := _hbox(box, 8)
-	for id: String in ["dogge", "gadigago", "ninja", "green_dragon"]:
-		var wrap := VBoxContainer.new()
-		wrap.add_theme_constant_override("separation", 4)
-		characters.add_child(wrap)
-		_image(wrap, "res://assets/avatars/%s.png" % id, 58, 58)
-		_button(wrap, FIGHTER_NAMES[id], func(): _select_fighter(id, true), "primary" if selected_character == id else "ghost", 125, 33)
-	_label(box, _t("difficulty_title"), 13, GOLD)
-	var diffs := _hbox(box, 8)
-	for d: String in ["easy", "medium", "hard", "hardcore"]:
-		_button(diffs, _t("difficulty_" + d), func(): _set_option_and_render("difficulty", d), "ghost", 130, 35)
-	_button(box, _t("slots_create"), func(): _create_world(), "primary", 250, 46)
+func _delete_world(slot: int) -> void:
+	WorldSaves.delete(slot)
+	world_form = -2
+	_render()
+
+func _ask_world_slot() -> void:
+	var price := WorldSaves.next_price(WorldSaves.load_data())
+	var balance := int(ProfileData.get_value("diamonds"))
+	if price < 0:
+		return
+	if balance < price:
+		world_message = _t("slots_buy_poor", {"missing": price - balance})
+	else:
+		world_message = ""
+		world_buy_confirm = true
+	_render()
+
+func _buy_world_slot() -> void:
+	var result := WorldSaves.buy_slot(ProfileData)
+	world_buy_confirm = false
+	world_message = _t("slots_buy_done") if result == "bought" else _t("slots_buy_max" if result == "max" else "slots_buy_title")
+	_render()
+
+func _show_friends_notice() -> void:
+	world_message = _t("worlds_friends_unavailable")
+	_render()
+
+## Como liberar o personagem: chefe, andar da Torre ou, já liberado, o preço em diamantes.
+func _unlock_hint(id: String) -> String:
+	for entry: Dictionary in StoryData.roster():
+		if str(entry["id"]) != id:
+			continue
+		var rule: Variant = entry.get("unlock")
+		if not ProfileData.is_fighter_earned(id) and rule is Dictionary:
+			if str(rule.get("kind", "")) == "boss":
+				return _t("char_unlock_boss", {"boss": BossTable.find(str(rule.get("bossId", ""))).get("name", rule.get("bossId", ""))})
+			if str(rule.get("kind", "")) == "tower":
+				return _t("char_unlock_tower", {"floor": int(rule.get("floor", 10))})
+		return _t("char_unlock_buy", {"price": int(entry.get("price", 0))})
+	return ""
+
+func _draw_character_select() -> void:
+	var select := FighterSelect.new()
+	var order := StoryData.order()
+	var entries: Array = StoryData.roster().duplicate()
+	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return order.find(a["id"]) < order.find(b["id"]))
+	select.roster = entries
+	select.names = FIGHTER_NAMES
+	select.tr_key = _t
+	select.single = true
+	select.title_text = _t("char_select_title")
+	select.tag_text = _t("char_select_tag")
+	select.pool = func(_side: int) -> Array: return entries.map(func(e: Dictionary) -> String: return str(e["id"])).filter(ProfileData.is_fighter_unlocked)
+	select.detail = func(id: String, parent: Control) -> void:
+		CharacterPanel.build(parent, _t, lang, id, not ProfileData.is_fighter_unlocked(id), _unlock_hint(id), 200.0)
+	select.chosen.connect(func(id: String, _second: String) -> void:
+		new_world_character = id
+		world_selecting = false
+		_render(), CONNECT_DEFERRED)
+	Ui.stage(self).add_child(select)
+	select.open(new_world_character, new_world_character, true)
 
 func _make_mini_card(parent: Control, width: float, height: float) -> VBoxContainer:
 	var panel := PanelContainer.new()
@@ -1002,141 +1074,87 @@ func _make_mini_card(parent: Control, width: float, height: float) -> VBoxContai
 	panel.add_child(col)
 	return col
 
-func _draw_versus(parent: VBoxContainer) -> void:
+func _draw_versus() -> void:
 	match versus_step:
-		"mode":
-			var column := VBoxContainer.new()
-			column.alignment = BoxContainer.ALIGNMENT_CENTER
-			column.add_theme_constant_override("separation", 13)
-			parent.add_child(column)
-			_button(column, _t("versus_mode_cpu"), func(): _choose_versus_mode("cpu"))
-			_button(column, _t("versus_mode_2p"), func(): _choose_versus_mode("2p"))
-			_button(column, _t("rank_menu"), func(): _goto("ranking"), "ghost")
-		"difficulty":
-			_title(parent, _t("difficulty_title"))
-			var choices := _hbox(parent, 8)
-			for difficulty: String in ["beginner", "easy", "medium", "hard", "hardcore"]:
-				_button(choices, _t("difficulty_" + difficulty), func(): _set_option_and_render("difficulty", difficulty), "primary" if options_values.get("difficulty", "medium") == difficulty else "ghost", 145, 42)
-			_button(parent, _t("versus_next_diff"), func(): _set_and_render("versus_step", "characters"))
-		"characters":
-			_draw_fighter_select(parent)
-		"stage":
-			_title(parent, _t("versus_choose_stage"), 19)
-			var sc := ScrollContainer.new()
-			sc.custom_minimum_size = Vector2(0, 335)
-			sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-			parent.add_child(sc)
-			var grid := GridContainer.new()
-			grid.columns = 4
-			grid.add_theme_constant_override("h_separation", 9)
-			grid.add_theme_constant_override("v_separation", 9)
-			sc.add_child(grid)
-			for idx in range(1, STAGE_COUNT + 1):
-				var cell := _make_mini_card(grid, 175, 115)
-				_image(cell, "res://assets/legacy-art/stages/stage%d.webp" % idx, 155, 76)
-				_button(cell, _t("stage_name_%d" % idx) if _has_key("stage_name_%d" % idx) else STAGE_NAMES[idx - 1], func(): _set_and_render("selected_stage", idx), "primary" if idx == selected_stage else "ghost", 155, 31)
-			_button(parent, _t("versus_next"), func(): _open_item_step())
+		"mode": VersusViews.mode(self)
+		"difficulty": VersusViews.difficulty(self, str(options_values.get("difficulty", "medium")))
+		"characters": _draw_fighter_select()
+		"stage": VersusViews.stage_select(self, selected_stage, STAGE_COUNT, STAGE_NAMES)
 		"items":
-			_draw_versus_items(parent)
+			if versus_offer.is_empty():
+				_draw_item_offer()
+			VersusViews.items(self, versus_offer, versus_picks, versus_items_on, versus_rerolls, lang)
 
-func _draw_versus_items(parent: VBoxContainer) -> void:
-	if versus_offer.is_empty():
-		_draw_item_offer()
-	_title(parent, _t("versus_items_title"), 19)
-	_label(parent, _t("versus_items_note"), 11, Color(0.82, 0.86, 1.0), true)
-	var row := _hbox(parent, 10)
-	for id: StringName in versus_offer:
-		var card := _make_mini_card(row, 170, 120)
-		_image(card, ItemTable.icon_path(id), 48, 48)
-		_button(card, ItemTable.display_name(id, lang), func(): _toggle_item(id), "primary" if versus_picks.has(id) else "ghost", 160, 34)
-	var actions := _hbox(parent, 12)
-	if not versus_rerolled:
-		_button(actions, _t("versus_items_reroll"), func(): _reroll_items(), "ghost", 190, 38)
-	_button(actions, _t("versus_items_none"), func(): _start_versus(false), "ghost", 190, 38)
-	_button(actions, _t("versus_start"), func(): _start_versus(true), "primary", 190, 42)
+func _draw_fighter_select() -> void:
+	var select := FighterSelect.new()
+	select.roster = StoryData.roster()
+	select.names = FIGHTER_NAMES
+	select.tr_key = _t
+	select.pool = _pool_for_side
+	select.cpu = versus_mode == "cpu" or training_mode
+	select.side = versus_pick_side
+	select.locked_p1 = versus_locked_p1 if versus_pick_side == 2 else ""
+	select.moved.connect(func(side: int, id: String, armed: bool, locked: String) -> void:
+		versus_pick_side = side
+		versus_cursor = id
+		versus_armed = armed
+		if not locked.is_empty():
+			versus_locked_p1 = locked)
+	select.chosen.connect(_on_versus_chosen, CONNECT_DEFERRED)
+	Ui.stage(self).add_child(select)
+	select.open(versus_cursor, rival_character, versus_armed)
 
-func _draw_fighter_select(parent: VBoxContainer) -> void:
-	var title_text := _t("vs_pick_p1") if versus_pick_side == 1 else (_t("vs_pick_cpu") if versus_mode == "cpu" else _t("vs_pick_p2"))
-	_title(parent, title_text, 20, BLUE if versus_pick_side == 1 else Color(1.0, 0.36, 0.30))
-	var row := _hbox(parent, 12)
-	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var preview := _make_panel(row, Color(0.025, 0.03, 0.09, 0.84), BLUE if versus_pick_side == 1 else Color(1.0, 0.36, 0.30), 10)
-	preview.custom_minimum_size = Vector2(210, 0)
-	# Painéis laterais estreitos deixam a grade inteira visível.
-	(preview.get_parent() as Control).size_flags_horizontal = Control.SIZE_FILL
-	preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_label(preview, "P1" if versus_pick_side == 1 else ("CPU" if versus_mode == "cpu" else "P2"), 12, BLUE if versus_pick_side == 1 else Color(1.0, 0.45, 0.38), true)
-	_image(preview, _fighter_asset_path(versus_cursor, "portrait"), 150, 190)
-	_title(preview, str(FIGHTER_NAMES.get(versus_cursor, versus_cursor.to_upper())), 15, GOLD_LIGHT)
-	_label(preview, _t("vs_select_instructions"), 10, Color(0.82, 0.85, 0.94), true)
-	var center := VBoxContainer.new()
-	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	center.add_theme_constant_override("separation", 6)
-	row.add_child(center)
-	_image(center, "res://assets/images/game-logo-gold.png", 76, 76)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	center.add_child(scroll)
-	var grid := GridContainer.new()
-	grid.columns = VERSUS_COLUMNS
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 6)
-	# Folga para o destaque animado do quadro não ser cortado na borda.
-	var padding := MarginContainer.new()
-	padding.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for side: String in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
-		padding.add_theme_constant_override(side, 8)
-	scroll.add_child(padding)
-	padding.add_child(grid)
-	for id: String in _versus_pickable_fighters():
-		var tile := Button.new()
-		tile.name = "Fighter_" + id
-		tile.custom_minimum_size = Vector2(96, 86)
-		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tile.focus_mode = Control.FOCUS_ALL
-		var avatar := "res://assets/avatars/%s.png" % id
-		tile.icon = load(avatar if ResourceLoader.exists(avatar) else _fighter_asset_path(id, "portrait"))
-		tile.add_theme_constant_override("icon_max_width", 54)
-		tile.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		tile.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-		tile.expand_icon = true
-		tile.text = str(FIGHTER_NAMES.get(id, id.to_upper()))
-		tile.clip_text = true
-		tile.add_theme_font_size_override("font_size", 9)
-		var active: bool = id == versus_cursor
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(1, 0.843, 0, 0.2) if active else Color(0.04, 0.045, 0.12, 0.82)
-		sb.border_color = GOLD if active else Color(1, 1, 1, 0.18)
-		sb.set_border_width_all(2 if not active else 3)
-		sb.set_corner_radius_all(8)
-		tile.add_theme_stylebox_override("normal", sb)
-		tile.add_theme_stylebox_override("hover", sb)
-		tile.add_theme_stylebox_override("pressed", sb)
-		_setup_button_feedback(tile)
-		tile.pressed.connect(func(): _preview_versus_character(id))
-		grid.add_child(tile)
-	var slot := _make_panel(row, Color(0.025, 0.03, 0.09, 0.72), BLUE, 10)
-	slot.custom_minimum_size = Vector2(160, 0)
-	(slot.get_parent() as Control).size_flags_horizontal = Control.SIZE_FILL
-	slot.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_label(slot, _t("vs_slot_p1"), 12, BLUE, true)
-	var p1_preview_id := selected_character if versus_pick_side == 1 else versus_locked_p1
-	if versus_pick_side == 1 and versus_armed:
-		p1_preview_id = versus_cursor
-	_image(slot, _fighter_asset_path(p1_preview_id, "portrait"), 112, 146)
-	_title(slot, str(FIGHTER_NAMES.get(p1_preview_id, p1_preview_id.to_upper())), 12, Color.WHITE)
-	if versus_pick_side == 2:
-		_label(slot, _t("vs_slot_confirmed"), 10, GREEN, true)
-	else:
-		_label(slot, _t("vs_slot_waiting"), 10, Color(0.8, 0.84, 0.92), true)
-	var actions := _hbox(parent, 10)
-	if versus_pick_side == 2:
-		_button(actions, "← VOLTAR AO P1", func(): versus_pick_side = 1; versus_cursor = versus_locked_p1; versus_armed = true; _render(), "ghost", 190, 38)
-	_button(actions, "CONFIRMAR LUTADOR", func(): _confirm_versus_character(), "primary", 250, 42)
-	_label(parent, _t("vs_keyboard_hint"), 10, GOLD_LIGHT, true)
+func _pool_for_side(side: int) -> Array[String]:
+	var current := versus_pick_side
+	versus_pick_side = side
+	var list := _versus_pickable_fighters()
+	versus_pick_side = current
+	return list
+
+func _on_versus_chosen(p1: String, p2: String) -> void:
+	selected_character = p1
+	rival_character = p2
+	versus_locked_p1 = p1
+	versus_pick_side = 1
+	versus_cursor = p1
+	versus_armed = false
+	_set_and_render("versus_step", "stage")
+
+func _show_versus_splash() -> void:
+	if _splash != null:
+		return
+	var cpu := versus_mode == "cpu" or training_mode
+	var stage_key := "stage_name_%d" % selected_stage
+	var stage_label := _t(stage_key) if _has_key(stage_key) else str(STAGE_NAMES[selected_stage - 1])
+	_splash = VersusSplash.new()
+	add_child(_splash)
+	_splash.setup(versus_locked_p1, rival_character, str(FIGHTER_NAMES.get(versus_locked_p1, "")), str(FIGHTER_NAMES.get(rival_character, "")),
+		"CPU" if cpu else "P2", selected_stage, stage_label.to_upper(), _t("vs_skip"))
+	_splash.done.connect(func() -> void:
+		_splash = null
+		_start_versus(versus_items_on), CONNECT_DEFERRED)
+
+func _reset_ranking() -> void:
+	if ranking_confirm:
+		VersusRanking.clear()
+	ranking_confirm = not ranking_confirm
+	_render()
+
+## Só as partidas livres do Versus entram no ranking.
+## Partidas livres vão para o ranking do Versus; andares vencidos, para o da Torre.
+func _on_match_recorded(_earned: Dictionary) -> void:
+	if battle_screen == null or pending_setup == null:
+		return
+	var sim := battle_screen.sim
+	if pending_setup.kind == BattleSetup.TOWER:
+		if sim.match_won_by_player():
+			TowerRanking.cleared(tower_run_id, str(ProfileData.get_value("nick")), maxi(1, ProfileData.get_stat("level")), pending_setup.floor_number)
+		return
+	if pending_setup.kind != BattleSetup.FREE or pending_setup.training:
+		return
+	var data := VersusRanking.record(VersusRanking.load_data(), String(pending_setup.player_id), String(pending_setup.opponent_id), pending_setup.opponent_is_cpu,
+		String(pending_setup.difficulty), sim.match_won_by_player(), sim.tally.rounds_lost(), sim.tally.fight_time)
+	VersusRanking.save_data(data)
 
 func _versus_pickable_fighters() -> Array[String]:
 	var result: Array[String] = []
@@ -1150,45 +1168,6 @@ func _versus_pickable_fighters() -> Array[String]:
 		result.append(fighter_id)
 	return result
 
-func _preview_versus_character(id: String) -> void:
-	if not _versus_pickable_fighters().has(id):
-		return
-	if versus_armed and versus_cursor == id:
-		_confirm_versus_character()
-		return
-	versus_cursor = id
-	versus_armed = true
-	_render()
-
-func _confirm_versus_character() -> void:
-	var pickable := _versus_pickable_fighters()
-	if not pickable.has(versus_cursor):
-		if pickable.is_empty():
-			return
-		versus_cursor = pickable[0]
-		versus_armed = true
-		_render()
-		return
-	if not versus_armed:
-		versus_armed = true
-		_render()
-		return
-	if versus_pick_side == 1:
-		# Um lutador bloqueado vale só para o Versus; a campanha mantém o anterior.
-		if ProfileData.is_fighter_unlocked(versus_cursor):
-			selected_character = versus_cursor
-		versus_locked_p1 = versus_cursor
-		versus_pick_side = 2
-		versus_cursor = rival_character
-		_prepare_versus_cursor()
-		versus_armed = false
-	else:
-		rival_character = versus_cursor
-		versus_step = "stage"
-		versus_pick_side = 1
-		versus_armed = false
-	_render()
-
 func _fighter_asset_path(fighter_id: String, pose: String) -> String:
 	var sprite_path := "res://assets/sprites-v2/%s/%s.png" % [fighter_id, pose]
 	if ResourceLoader.exists(sprite_path):
@@ -1201,19 +1180,6 @@ func _fighter_asset_path(fighter_id: String, pose: String) -> String:
 func _has_key(key: String) -> bool:
 	var p: Dictionary = i18n.get("pt", {})
 	return p.has(key)
-
-func _draw_ranking(parent: VBoxContainer) -> void:
-	_title(parent, _t("rank_title"), 21)
-	var panel := _make_panel(parent, PANEL, Color(1, 0.843, 0, 0.4), 12)
-	var row := _hbox(panel, 10)
-	_label(row, _t("rank_matches", {"n": 0}), 12, GOLD_LIGHT)
-	_label(row, _t("rank_best_streak", {"n": 0}), 12, GOLD_LIGHT)
-	_label(panel, _t("rank_empty"), 14, Color(0.9, 0.91, 1.0), true)
-	var headers := _hbox(panel, 8)
-	for key: String in ["rank_col_wins", "rank_col_losses", "rank_col_perfect", "rank_col_rate"]:
-		_label(headers, _t(key), 11, GOLD, true)
-	_button(panel, _t("rank_reset"), func(): _render(), "ghost", 220, 38)
-
 
 func _draw_inventory(parent: VBoxContainer) -> void:
 	_title(parent, _t("inventory_title"), 21)
@@ -1237,137 +1203,411 @@ func _draw_inventory(parent: VBoxContainer) -> void:
 	_label(detail, _t("prototype_pending"), 10, Color(0.82, 0.85, 0.92), true)
 
 
-func _draw_missions(parent: VBoxContainer) -> void:
-	_title(parent, _t("missions_title"), 21)
+func _draw_missions() -> void:
+	var world := WorldSaves.world(selected_slot)
+	var character := str(world.get("character", selected_character))
+	var done: Array = world.get("missions_done", [])
+	var total := ProgressView.percent(ProgressView.values(ProfileData, character, done))
+	var list := MissionsView.shell(self, character, done, missions_tab, not world.is_empty(), total)
+	if missions_tab == "story":
+		MissionsView.story(self, list, character, done, lang)
+	else:
+		_draw_challenges(list)
+
+## Desafios de chefe e revanche do rival, que já existiam na versão Godot.
+func _draw_challenges(parent: VBoxContainer) -> void:
 	var rival := _hbox(parent, 10)
 	_image(rival, _fighter_asset_path("gadigago", "portrait"), 48, 56)
 	_button(rival, _t("rival_challenge_button"), func(): _start_rival(), "primary", 260, 42)
-	var scroll := ScrollContainer.new()
-	scroll.follow_focus = true
-	scroll.custom_minimum_size = Vector2(0, 340)
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	parent.add_child(scroll)
 	var grid := GridContainer.new()
-	grid.columns = 4
+	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 9)
 	grid.add_theme_constant_override("v_separation", 9)
-	scroll.add_child(grid)
+	parent.add_child(grid)
 	var beaten: Array = (ProfileData.get_value("sets") as Dictionary).get("bosses", [])
 	for boss: Dictionary in BossTable.BOSSES:
 		var id := str(boss["id"])
-		var cell := _make_mini_card(grid, 172, 138)
+		var cell := _make_mini_card(grid, 166, 138)
 		_image(cell, _fighter_asset_path(str(boss["fighter"]), "portrait"), 64, 72)
 		_label(cell, ("✔ " if beaten.has(id) else "") + str(boss["name"]), 10, GOLD_LIGHT, true)
-		_button(cell, _t("boss_challenge"), func(): _start_boss(id), "ghost", 156, 30)
+		_button(cell, _t("boss_challenge"), func(): _start_boss(id), "ghost", 150, 30)
 
+func _describe_achievement(id: String) -> Dictionary:
+	var definition: Dictionary = achievement_catalog.get(id, {})
+	if definition.is_empty():
+		return {"title": id}
+	var rarity := str(definition.get("rarity", "common"))
+	return {"head": _t("ach_toast"), "rarity": _rarity_label(rarity), "color": _achievement_rarity_color(rarity),
+		"title": _achievement_title(definition), "description": _achievement_description(definition)}
 
 func _draw_progress(parent: VBoxContainer) -> void:
-	_title(parent, _t("progress_title"), 21)
-	var panel := _make_panel(parent, PANEL, Color(1, 0.843, 0, 0.4), 10)
-	var grid := GridContainer.new()
-	grid.columns = 4
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
-	panel.add_child(grid)
-	var rows: Array[Array] = [
-		["stat_level", "level"], ["stat_fights_won", "fights_won"],
-		["stat_bosses", "bosses"], ["stat_islands", "islands"],
-		["stat_fighters", "fighters"], ["stat_worlds", "worlds"],
-		["stat_deaths", "deaths"], ["stat_revives", "revives"]
-	]
-	for entry: Array in rows:
-		var card := _make_mini_card(grid, 116, 68)
-		_label(card, _t(str(entry[0])), 9, Color(0.86, 0.88, 0.96), true)
-		_title(card, str(ProfileData.get_stat(str(entry[1]))), 16, GOLD)
-	_label(parent, _t("prototype_pending"), 10, Color(0.82, 0.85, 0.92), true)
+	var world := WorldSaves.world(selected_slot)
+	var data := ProgressView.values(ProfileData, str(world.get("character", selected_character)), world.get("missions_done", []))
+	ProgressView.build(parent, _t, data, get_viewport_rect().size.y - 265.0)
 
+## "STATUS": coluna lateral com as quatro opções (StatusScreen.tsx).
+func _draw_status_hub(parent: VBoxContainer) -> void:
+	var head := Ui.row(parent, 12)
+	var title := Ui.text(head, _t("status_title"), 22, GOLD, 900)
+	title.add_theme_font_override("font", Ui.font(900, 2))
+	var points := Ui.text(head, "0 %s" % _t("upgrade_points_abbr"), 12, Color.WHITE, 900)
+	points.add_theme_stylebox_override("normal", Ui.box(Color(1, 0.843, 0, 0.16), Color.TRANSPARENT, 0, 6, 8.0, 1.0))
+	points.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for entry: Array in [["character", "status_character"], ["skills", "status_skills"], ["power", "status_power"], ["look", "status_visual"]]:
+		Ui.button(parent, _t(entry[1]), _set_and_render.bind("status_page", entry[0]), "primary", 260.0, false, "Status_" + str(entry[0]))
 
-func _draw_status(parent: VBoxContainer) -> void:
-	_title(parent, _t("status_title"), 21)
-	var tabs := _hbox(parent, 6)
-	var active_page: String = "character" if status_page == "hub" else status_page
-	var tab_data: Array[Array] = [
-		["character", "status_character"], ["skills", "status_skills"],
-		["power", "status_power"], ["look", "status_visual"]
-	]
-	for entry: Array in tab_data:
-		var tab_id: String = str(entry[0])
-		_button(tabs, _t(str(entry[1])), func(): _set_and_render("status_page", tab_id), "primary" if active_page == tab_id else "ghost", 128, 34)
-	var panel := _make_panel(parent, PANEL, Color(1, 0.843, 0, 0.4), 12)
-	match active_page:
+func _draw_status_page() -> void:
+	if status_page == "skills":
+		_draw_skill_tree()
+		return
+	var column := Ui.column(Ui.stage(self), 8)
+	var card := Ui.panel(column, Ui.box(Ui.DARK, Color(1, 0.843, 0, 0.4), 2, 12, 14.0, 12.0))
+	card.custom_minimum_size.x = 460
+	match status_page:
 		"character":
-			_image(panel, _fighter_asset_path(selected_character, "portrait"), 96, 112)
-			_title(panel, str(FIGHTER_NAMES.get(selected_character, selected_character.to_upper())), 15)
-			_label(panel, "%s: %d" % [_t("stat_level"), ProfileData.get_stat("level")], 11, GOLD_LIGHT, true)
-			_label(panel, _t("prototype_pending"), 10, Color(0.82, 0.85, 0.92), true)
-		"skills":
-			_label(panel, _t("skills_title"), 14, GOLD, true)
-			_label(panel, _t("prototype_pending"), 10, Color(0.82, 0.85, 0.92), true)
-			_button(panel, _t("skills_title"), func(): _goto("skills"), "ghost", 220, 34)
-		"power":
-			_label(panel, _t("power_title"), 14, GOLD, true)
-			_label(panel, _t("power_subtitle"), 10, Color(0.88, 0.90, 0.96), true)
-			_label(panel, _t("prototype_pending"), 10, Color(0.82, 0.85, 0.92), true)
+			var character := str(WorldSaves.world(selected_slot).get("character", selected_character))
+			var scroller := Ui.scroll(card, "StatusScroll")
+			scroller.custom_minimum_size.y = minf(520.0, get_viewport_rect().size.y - 130.0)
+			CharacterPanel.build(scroller, _t, lang, character, false, "", 430.0)
 		"look":
-			_draw_profile_badge(panel, 96)
-			_label(panel, _t("prototype_pending"), 10, Color(0.82, 0.85, 0.92), true)
-			_button(panel, _t("profile_tab_look"), func(): _set_fields({"profile_tab": "look"}, "profile"), "ghost", 220, 34)
+			var box := Ui.column(card, 8)
+			_draw_profile_badge(box, 96)
+			Ui.button(box, _t("profile_tab_look"), _set_fields.bind({"profile_tab": "look"}, "profile"), "primary", 260.0, false, "OpenLook")
 		_:
-			_label(panel, _t("prototype_pending"), 10, Color(0.82, 0.85, 0.92), true)
+			var box := Ui.column(card, 8)
+			Ui.text(box, _t("power_title"), 16, GOLD, 900, true)
+			Ui.paragraph(box, _t("power_subtitle"), 11, Color("e4e8f5"), 400, true)
+			Ui.paragraph(box, _t("prototype_pending"), 11, Color("9fe8ff"), 700, true)
 
+func _draw_skill_tree() -> void:
+	var character := str(WorldSaves.world(selected_slot).get("character", selected_character))
+	SkillTreeView.build(self, _t, lang, character, selected_skill_id, func(id: String) -> void: _set_and_render("selected_skill_id", id))
 
-func _draw_skills(parent: VBoxContainer) -> void:
-	_title(parent, _t("skills_title"), 21)
-	var panel := _make_panel(parent, PANEL, Color(1, 0.843, 0, 0.4), 14)
-	_image(panel, "res://assets/icons/ab_soco_certeiro.png", 56, 56)
-	_label(panel, _t("prototype_pending"), 11, Color(0.88, 0.90, 0.96), true)
-	_button(panel, _t("status_title"), func(): _set_fields({"status_page": "skills"}, "status"), "ghost", 220, 36)
+## Uma subida começa no primeiro andar escolhido e segue até a derrota ou a saída.
+func _start_tower_run(floor_number: int) -> void:
+	tower_run_id = "%d-%d" % [int(Time.get_unix_time_from_system()), Time.get_ticks_usec()]
+	_start_tower(floor_number)
 
+func _draw_profile() -> void:
+	var view := get_viewport_rect().size
+	var width := minf(940.0, view.x - 24.0)
+	var shell := HBoxContainer.new()
+	shell.anchor_left = 0.5
+	shell.anchor_right = 0.5
+	shell.anchor_bottom = 1.0
+	shell.offset_left = -width / 2.0
+	shell.offset_right = width / 2.0
+	shell.offset_top = 14.0
+	shell.offset_bottom = -(Ui.BACK_RESERVE + 6.0)
+	shell.add_theme_constant_override("separation", 10)
+	add_child(shell)
+	var side := Ui.panel(shell, Ui.box(Color(0.078, 0.055, 0.024, 0.86), Color(0.73, 0.51, 0.04), 2, 12, 10.0, 12.0))
+	side.custom_minimum_size.x = 150
+	var card := Ui.column(side, 6)
+	_draw_profile_badge(card, 104)
+	Ui.text(card, str(ProfileData.get_value("nick")), 17, Color.WHITE, 900, true).clip_text = true
+	var edit := Ui.tile(card, Ui.box(Color.TRANSPARENT, Color.TRANSPARENT, 0, 6, 6.0, 2.0), _show_nickname_dialog.bind(false), "EditNick")
+	edit.text = "✎ " + _t("profile_nick_edit")
+	edit.add_theme_font_override("font", Ui.font(800))
+	edit.add_theme_font_size_override("font_size", 12)
+	edit.add_theme_color_override("font_color", GOLD)
+	edit.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var currency := Ui.row(card, 6)
+	currency.alignment = BoxContainer.ALIGNMENT_CENTER
+	Ui.image(currency, "res://assets/icons/gem.png", Vector2(22, 22))
+	Ui.text(currency, str(ProfileData.get_value("diamonds")), 22, Color(0.55, 0.91, 1.0), 900)
+	Ui.text(card, _t("profile_diamond_name"), 10, Color("d8cba4"), 700, true)
 
-func _draw_tower(parent: VBoxContainer) -> void:
-	_title(parent, _t("tower_title"), 21)
-	var panel := _make_panel(parent, PANEL, Color(1, 0.843, 0, 0.4), 14)
-	_label(panel, _t("tower_desc"), 11, Color(0.88, 0.90, 0.96), true)
-	_title(panel, "%s: %d" % [_t("tower_best"), ProfileData.get_stat("tower_best")], 15, GOLD)
-	if ProfileData.get_stat("tower_best") <= 0:
-		_label(panel, _t("tower_no_runs"), 10, Color(0.82, 0.85, 0.92), true)
-	_button(panel, "%s 1" % _t("tower_start"), func(): _start_tower(1), "primary", 280, 44)
-	var checkpoint := ProfileData.get_stat("tower_best") / 10 * 10 + 1
-	if checkpoint > 1:
-		_button(panel, "%s %d" % [_t("tower_checkpoint"), checkpoint], func(): _start_tower(checkpoint), "ghost", 280, 40)
-
-
-func _draw_profile(parent: VBoxContainer) -> void:
-	var shell := _hbox(parent, 10)
-	shell.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var side := _make_panel(shell, Color(0.078, 0.055, 0.024, 0.86), Color(0.73, 0.51, 0.04, 0.72), 12)
-	side.custom_minimum_size = Vector2(176, 0)
-	side.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_draw_profile_badge(side, 104)
-	_title(side, str(ProfileData.get_value("nick")), 16, Color.WHITE)
-	_button(side, "✎ " + _t("profile_nick_edit"), func(): _show_nickname_dialog(), "ghost", 148, 34)
-	var currency := _hbox(side, 6)
-	_image(currency, "res://assets/icons/gem.png", 22, 22)
-	_title(currency, str(ProfileData.get_value("diamonds")), 17, Color(0.55, 0.91, 1.0))
-	_label(side, _t("profile_diamond_name"), 10, GOLD_LIGHT, true)
-	_image(side, "res://assets/icons/trophy.png", 28, 28)
-	_label(side, _t("ach_count", {"done": ProfileData.unlocked_count(), "total": achievement_catalog.size()}), 10, GOLD_LIGHT, true)
-	var main := VBoxContainer.new()
-	main.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	main.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	main.add_theme_constant_override("separation", 8)
-	shell.add_child(main)
-	var tabs := _hbox(main, 6)
+	var frame := Ui.panel(shell, Ui.box(Color(0.078, 0.055, 0.024, 0.80), Color(0.73, 0.51, 0.04), 2, 12, 2.0, 2.0))
+	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var main_column := Ui.column(frame, 0)
+	var tabs := Ui.row(main_column, 0)
 	for tab: String in ["info", "ach", "look"]:
-		_button(tabs, _t("profile_tab_" + tab), func(): _set_and_render("profile_tab", tab), "primary" if profile_tab == tab else "ghost", 135, 38)
-	var content := _make_panel(main, Color(0.078, 0.055, 0.024, 0.80), Color(0.73, 0.51, 0.04, 0.58), 12)
-	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var on := profile_tab == tab
+		var style := Ui.box(Ui.GOLD_FACE if on else Color.TRANSPARENT, Color(0.73, 0.51, 0.04, 0.6), 0, 8, 4.0, 7.0)
+		style.border_width_bottom = 2
+		var button := Ui.tile(tabs, style, _set_and_render.bind("profile_tab", tab), "ProfileTab_" + tab)
+		button.text = _t("profile_tab_" + tab)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.add_theme_font_override("font", Ui.font(900))
+		button.add_theme_font_size_override("font_size", 13)
+		for key: String in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
+			button.add_theme_color_override(key, Color("2a1a00") if on else Color.WHITE)
+	var margin := MarginContainer.new()
+	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	for side_name: String in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side_name, 10)
+	main_column.add_child(margin)
+	var content := Ui.column(margin, 8)
 	match profile_tab:
 		"info": _draw_profile_info(content)
 		"ach": _draw_profile_achievements(content)
 		"look": _draw_profile_look(content)
+
+func _profile_scroll(parent: Control, scroll_name: String) -> VBoxContainer:
+	var body := Ui.column(Ui.scroll(parent, scroll_name), 6)
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return body
+
+func _set_favorite(id: String) -> void:
+	ProfileData.set_value("favorite", id)
+	_render()
+
+func _draw_profile_info(parent: Control) -> void:
+	var body := _profile_scroll(parent, "InfoScroll")
+	Ui.text(body, _t("profile_favorite"), 14, GOLD, 900)
+	Ui.text(body, _t("profile_favorite_hint"), 11, Color("d8cba4"))
+	var favorites := Ui.flow(body, 8)
+	var current := str(ProfileData.get_value("favorite"))
+	var ids: Array[String] = [""]
+	for id: String in FIGHTERS:
+		if ProfileData.is_fighter_unlocked(id):
+			ids.append(id)
+	for id in ids:
+		var on := current == id
+		var tile := Ui.tile(favorites, Ui.box(Color(1, 0.8, 0.18, 0.18) if on else Color(1, 1, 1, 0.05), GOLD if on else Color(1, 1, 1, 0.12), 2, 8), _set_favorite.bind(id), "Fav_" + id)
+		tile.custom_minimum_size = Vector2(62, 72)
+		var inner := Ui.fill_tile(tile, 3.0)
+		if id.is_empty():
+			Ui.paragraph(inner, _t("profile_favorite_none"), 10, Color("d8cba4"), 700, true)
+		else:
+			Ui.image(inner, "res://assets/avatars/%s.png" % id, Vector2(44, 44))
+			var label := Ui.text(inner, str(FIGHTER_NAMES.get(id, id.to_upper())).capitalize(), 9, Color.WHITE, 700, true)
+			label.clip_text = true
+	Ui.text(body, _t("profile_stats"), 14, GOLD, 900)
+	var stats := Ui.flow(body, 8)
+	var sets: Dictionary = ProfileData.get_value("sets")
+	var unlocked_fighters := FIGHTERS.filter(func(id: String) -> bool: return ProfileData.is_fighter_unlocked(id)).size()
+	var roster_size := StoryData.roster().size()
+	var entries: Array = [
+		["stat_achievements", "%d/%d" % [ProfileData.unlocked_count(), achievement_catalog.size()]],
+		["stat_level", str(maxi(1, ProfileData.get_stat("level")))],
+		["stat_fights_won", str(ProfileData.get_stat("fights_won"))],
+		["stat_versus_wins", str(ProfileData.get_stat("versus_wins"))],
+		["stat_tower", str(ProfileData.get_stat("tower_best"))],
+		["stat_bosses", "%d/%d" % [(sets.get("bosses", []) as Array).size(), BossTable.BOSSES.size()]],
+		["stat_islands", "%d/8" % (sets.get("islands", []) as Array).size()],
+		["stat_fighters", "%d/%d" % [mini(unlocked_fighters, roster_size), roster_size]],
+		# 19 itens cosméticos existem no original (cosmeticDefs.ts)
+		["stat_cosmetics", "%d/19" % ProfileData.get_stat("cosmetics")],
+		["stat_worlds", str(ProfileData.get_stat("worlds"))],
+		["stat_deaths", str(ProfileData.get_stat("deaths"))],
+		["stat_revives", str(ProfileData.get_stat("revives"))],
+		["stat_diamonds", str(ProfileData.get_stat("diamonds_earned"))],
+	]
+	for entry: Array in entries:
+		var box := Ui.panel(stats, Ui.box(Color(1, 1, 1, 0.07), Color.TRANSPARENT, 0, 8, 8.0, 4.0))
+		box.custom_minimum_size = Vector2(96, 44)
+		var inner := Ui.column(box, 0)
+		Ui.text(inner, str(entry[1]), 17, Color.WHITE, 900, true)
+		Ui.text(inner, _t(entry[0]), 10, Color("cfc6a8"), 600, true)
+	Ui.text(body, "%s %s" % [_t("profile_since"), str(ProfileData.get_value("created_at"))], 11, Color("b8b09a"))
+	_draw_profile_highlights(body)
+
+func _draw_profile_achievements(parent: Control) -> void:
+	var total := achievement_catalog.size()
+	var done := ProfileData.unlocked_count()
+	var head := Ui.row(parent, 10)
+	Ui.text(head, "%d/%d" % [done, total], 16, GOLD, 900)
+	Ui.bar(head, float(done) / maxf(1.0, total), GOLD, 8.0)
+	var filters := Ui.row(parent, 6)
+	for filter_id: String in ["all", "done", "todo"]:
+		Ui.chip(filters, _t("ach_filter_" + filter_id), achievement_filter == filter_id, _set_and_render.bind("achievement_filter", filter_id), GOLD, Ui.GOLD_FACE, Color("2a1a00"), "Filter_" + filter_id, 11)
+	var list := _profile_scroll(parent, "AchScroll")
+	var ids: Array = achievement_catalog.keys()
+	var rank := {"common": 0, "uncommon": 1, "rare": 2, "epic": 3, "legendary": 4, "secret": 5}
+	var order: Dictionary = {}
+	for index in ids.size():
+		order[ids[index]] = index
+	ids.sort_custom(func(a: String, b: String) -> bool:
+		var unlocked_a := ProfileData.is_achievement_unlocked(a)
+		if unlocked_a != ProfileData.is_achievement_unlocked(b):
+			return unlocked_a
+		var rarity_a := int(rank.get(str(achievement_catalog[a].get("rarity", "common")), 0))
+		var rarity_b := int(rank.get(str(achievement_catalog[b].get("rarity", "common")), 0))
+		return rarity_a < rarity_b if rarity_a != rarity_b else int(order[a]) < int(order[b]))
+	for id_value: Variant in ids:
+		var id := str(id_value)
+		var definition: Dictionary = achievement_catalog[id]
+		var unlocked := ProfileData.is_achievement_unlocked(id)
+		if (achievement_filter == "done" and not unlocked) or (achievement_filter == "todo" and unlocked):
+			continue
+		var secret := bool(definition.get("secret", false)) and not unlocked
+		_draw_achievement_row(list, id, definition, unlocked, secret)
+
+func _draw_achievement_row(list: VBoxContainer, id: String, definition: Dictionary, unlocked: bool, secret: bool) -> void:
+	var rarity := str(definition.get("rarity", "common"))
+	var color := _achievement_rarity_color(rarity)
+	var style := Ui.box(Color(1, 1, 1, 0.08) if unlocked else Color(1, 1, 1, 0.04), color if unlocked else Color.TRANSPARENT, 2, 10, 8.0, 6.0)
+	var card := Ui.panel(list, style)
+	card.name = "Ach_" + id
+	card.custom_minimum_size.y = 60
+	var row := Ui.row(card, 10)
+	var icon_box := Ui.panel(row, Ui.box(Color(0, 0, 0, 0.35), Color(color, 1.0 if unlocked else 0.5), 2, 8, 5.0, 5.0))
+	icon_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if secret:
+		Ui.text(icon_box, "?", 22, Color("b4b8c6"), 900, true).custom_minimum_size = Vector2(32, 32)
+	else:
+		var icon := Ui.image(icon_box, "res://assets/achievements/%s.png" % id, Vector2(32, 32))
+		icon.modulate = Color.WHITE if unlocked else Color(0.55, 0.55, 0.6)
+	var details := Ui.column(row, 1)
+	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	details.alignment = BoxContainer.ALIGNMENT_CENTER
+	var title_text := _t("ach_secret_title") if secret else _achievement_title(definition)
+	Ui.text(details, title_text.to_upper(), 14, Color.WHITE if unlocked else Color("a9a69c"), 900).clip_text = true
+	Ui.paragraph(details, _t("ach_secret_hint") if secret else _achievement_description(definition), 11, Color("d8cba4") if unlocked else Color("a9a69c"), 600)
+	if not unlocked and not secret:
+		var progress: Dictionary = ProfileData.get_achievement_progress(id)
+		if not progress.is_empty():
+			var line := Ui.row(details, 6)
+			var target := maxi(1, int(progress.get("target", 1)))
+			Ui.bar(line, float(progress.get("current", 0)) / target, color, 6.0)
+			Ui.text(line, "%d/%d" % [int(progress.get("current", 0)), target], 10, Color("c9c4b4"), 800)
+	var reward := Ui.column(row, 1)
+	reward.alignment = BoxContainer.ALIGNMENT_CENTER
+	Ui.text(reward, _rarity_label(rarity).capitalize(), 10, color, 900).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var gems := Ui.row(reward, 2)
+	gems.alignment = BoxContainer.ALIGNMENT_END
+	Ui.text(gems, "+%d" % _achievement_reward(rarity), 11, Color("8be9ff"), 900)
+	Ui.image(gems, "res://assets/icons/gem.png", Vector2(14, 14))
+
+func _draw_profile_look(parent: Control) -> void:
+	var kind := str(profile_look_pick.get("kind", ""))
+	var id := str(profile_look_pick.get("id", ""))
+	var preview_avatar := id if kind == "avatar" else str(ProfileData.get_value("avatar"))
+	var preview_background := id if kind == "background" else str(ProfileData.get_value("background"))
+	var preview_frame := id if kind == "frame" else str(ProfileData.get_value("frame"))
+	var head := Ui.row(parent, 12)
+	_draw_profile_badge(head, 68, preview_avatar, preview_background, preview_frame)
+	var intro := Ui.column(head, 1)
+	intro.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	intro.alignment = BoxContainer.ALIGNMENT_CENTER
+	var balance := Ui.row(intro, 4)
+	Ui.image(balance, "res://assets/icons/gem.png", Vector2(18, 18))
+	Ui.text(balance, str(ProfileData.get_value("diamonds")), 16, Color.WHITE, 900)
+	if not id.is_empty():
+		Ui.text(intro, _profile_item_name(id).capitalize(), 13, Color.WHITE, 800)
+	Ui.paragraph(intro, profile_look_message if not profile_look_message.is_empty() else _t("look_pick_hint"), 11, Color("d8cba4"))
+	var action_label := _t("look_equip")
+	var action_disabled := true
+	var price := 0
+	if not id.is_empty():
+		if _profile_item_equipped(kind, id):
+			action_label = _t("look_equipped")
+		elif ProfileData.owns_profile_item(kind, id):
+			action_disabled = false
+		else:
+			price = _profile_item_price(kind, id)
+			action_label = "%s · %d 💎" % [_t("look_buy"), price]
+			action_disabled = kind == "avatar" and _profile_avatar_locked(id)
+			if action_disabled and profile_look_message.is_empty():
+				Ui.paragraph(intro, _t("look_locked_fighter"), 11, Color("ff8c7a"), 700)
+	var action := Ui.button(head, action_label, _profile_commit_pick, "primary", 110.0, true, "LookAction")
+	action.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	action.disabled = action_disabled
+	parent.add_child(HSeparator.new())
+
+	var body := _profile_scroll(parent, "LookScroll")
+	var fighters := PROFILE_AVATAR_PRICES.keys().filter(func(key: String) -> bool: return not key.begins_with("npc_") and key != "sea_beast")
+	var memes := PROFILE_AVATAR_PRICES.keys().filter(func(key: String) -> bool: return key.begins_with("npc_") or key == "sea_beast")
+	for section: Array in [["look_icon", "look_icon_fighters_hint", fighters], ["look_icon_memes", "look_icon_memes_hint", memes]]:
+		Ui.text(body, _t(section[0]), 14, GOLD, 900)
+		Ui.paragraph(body, _t(section[1]), 11, Color("d8cba4"))
+		var grid := Ui.flow(body, 8)
+		for avatar_id: String in section[2]:
+			if ResourceLoader.exists("res://assets/avatars/%s.png" % avatar_id):
+				_add_profile_look_tile(grid, "avatar", avatar_id, "res://assets/avatars/%s.png" % avatar_id, _profile_avatar_price(avatar_id), _profile_avatar_locked(avatar_id))
+	Ui.text(body, _t("look_bg"), 14, GOLD, 900)
+	var backgrounds := Ui.flow(body, 8)
+	for definition: Dictionary in PROFILE_BACKGROUNDS:
+		_add_profile_look_tile(backgrounds, "background", str(definition.id), "", int(definition.price), false)
+	Ui.text(body, _t("look_frame"), 14, GOLD, 900)
+	var frames := Ui.flow(body, 8)
+	for definition: Dictionary in PROFILE_FRAMES:
+		_add_profile_look_tile(frames, "frame", str(definition.id), "", int(definition.price), false)
+
+func _add_profile_look_tile(parent: Control, kind: String, id: String, image_path: String, price: int, locked: bool) -> void:
+	var owned := ProfileData.owns_profile_item(kind, id)
+	var equipped := _profile_item_equipped(kind, id)
+	var selected := str(profile_look_pick.get("kind", "")) == kind and str(profile_look_pick.get("id", "")) == id
+	var style := Ui.box(Color(1, 0.8, 0.18, 0.16) if equipped else Color.TRANSPARENT, Color.WHITE if selected else Color.TRANSPARENT, 2, 8)
+	var tile := Ui.tile(parent, style, _profile_pick.bind(kind, id), "Look_%s_%s" % [kind, id])
+	tile.custom_minimum_size = Vector2(66, 82)
+	tile.tooltip_text = _profile_item_name(id)
+	var inner := Ui.fill_tile(tile, 4.0)
+	if kind == "avatar":
+		var back := Ui.panel(inner, Ui.box(Color("c79a3c"), Color(0.23, 0.16, 0.07), 2, 10, 2.0, 2.0))
+		back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var art := Ui.image(back, image_path, Vector2(48, 48))
+		art.modulate = Color(0.45, 0.45, 0.5) if locked else Color.WHITE
+	else:
+		var holder := Ui.column(inner, 0)
+		_draw_profile_badge(holder, 52, "", id if kind == "background" else "", id if kind == "frame" else "")
+	var caption := Ui.row(inner, 2)
+	caption.alignment = BoxContainer.ALIGNMENT_CENTER
+	if equipped:
+		Ui.text(caption, "✔", 11, Color.WHITE, 900)
+	elif locked:
+		Ui.image(caption, "res://assets/icons/lock.png", Vector2(13, 13))
+	elif owned or price == 0:
+		Ui.text(caption, _t("look_free"), 9, Color("d8cba4"), 800)
+	else:
+		Ui.text(caption, str(price), 10, Color.WHITE, 900)
+		Ui.image(caption, "res://assets/icons/gem.png", Vector2(11, 11))
+	_ignore_mouse(inner)
+
+func _ignore_mouse(node: Node) -> void:
+	if node is Control:
+		(node as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for child: Node in node.get_children():
+		_ignore_mouse(child)
+
+
+## Cartão próprio sobre fundo escuro (NicknameDialog.tsx); `first` é o primeiro acesso.
+func _show_nickname_dialog(first: bool = false) -> void:
+	var overlay := ColorRect.new()
+	overlay.name = "NicknameDialog"
+	overlay.color = Color(0, 0, 0, 0.78)
+	overlay.z_index = 80
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(overlay)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(center)
+	var card := Ui.panel(center, Ui.box(Color("2a1e0c"), Color("ffcd3c"), 3, 14, 22.0, 22.0))
+	card.custom_minimum_size.x = 380
+	var column := Ui.column(card, 8)
+	Ui.text(column, _t("nick_first_title" if first else "nick_edit_title"), 22, GOLD, 900, true)
+	Ui.paragraph(column, _t("nick_first_hint" if first else "nick_edit_hint"), 13, Color("e8d9b0"), 400, true)
+	var edit := LineEdit.new()
+	edit.text = "" if first else str(ProfileData.get_value("nick"))
+	edit.placeholder_text = _t("nick_placeholder")
+	edit.max_length = 14
+	edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	edit.custom_minimum_size.y = 48
+	edit.add_theme_font_size_override("font_size", 20)
+	edit.add_theme_color_override("font_color", Color("3a2a12"))
+	edit.add_theme_color_override("font_placeholder_color", Color("8a7a55"))
+	edit.add_theme_color_override("caret_color", Color("3a2a12"))
+	edit.add_theme_stylebox_override("normal", Ui.box(Color("fff7dc"), Color("b9820a"), 2, 8, 14.0, 8.0))
+	column.add_child(edit)
+	var submit := func() -> void:
+		var nickname := edit.text.strip_edges()
+		if nickname.is_empty():
+			return
+		ProfileData.set_value("nick", nickname)
+		ProfileData.set_stat("nick_set", 1)
+		overlay.queue_free()
+		_render.call_deferred()
+	edit.text_submitted.connect(func(_value: String) -> void: submit.call())
+	var confirm := Ui.button(column, _t("nick_confirm"), submit, "primary", 260.0, false, "NickConfirm")
+	confirm.disabled = edit.text.strip_edges().is_empty()
+	edit.text_changed.connect(func(value: String) -> void: confirm.disabled = value.strip_edges().is_empty())
+	if not first:
+		Ui.button(column, _t("exit_cancel"), overlay.queue_free, "ghost", 260.0, false, "NickCancel")
+	(func() -> void:
+		if is_instance_valid(edit) and edit.is_inside_tree():
+			edit.grab_focus()).call_deferred()
 
 func _draw_profile_badge(parent: Control, size: float, avatar_override: String = "", background_override: String = "", frame_override: String = "") -> void:
 	var frame_id := frame_override if not frame_override.is_empty() else str(ProfileData.get_value("frame"))
@@ -1507,85 +1747,6 @@ func _profile_commit_pick() -> void:
 			_: profile_look_message = _t("look_pick_hint")
 	_render()
 
-func _draw_profile_info(parent: Control) -> void:
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	parent.add_child(scroll)
-	var body := VBoxContainer.new()
-	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 8)
-	scroll.add_child(body)
-	_label(body, _t("profile_favorite"), 13, GOLD)
-	_label(body, _t("profile_favorite_hint"), 10, Color(0.80, 0.76, 0.63))
-	var favorites := GridContainer.new()
-	favorites.columns = 6
-	favorites.add_theme_constant_override("h_separation", 6)
-	favorites.add_theme_constant_override("v_separation", 6)
-	body.add_child(favorites)
-	var none_button := Button.new()
-	none_button.text = _t("profile_favorite_none")
-	none_button.custom_minimum_size = Vector2(72, 66)
-	none_button.add_theme_font_size_override("font_size", 9)
-	var none_style := StyleBoxFlat.new()
-	none_style.bg_color = Color(1, 0.80, 0.18, 0.18) if str(ProfileData.get_value("favorite")).is_empty() else Color(1, 1, 1, 0.05)
-	none_style.border_color = GOLD if str(ProfileData.get_value("favorite")).is_empty() else Color(1, 1, 1, 0.12)
-	none_style.set_border_width_all(2)
-	none_style.set_corner_radius_all(7)
-	none_button.add_theme_stylebox_override("normal", none_style)
-	none_button.add_theme_stylebox_override("hover", none_style)
-	_setup_button_feedback(none_button)
-	none_button.pressed.connect(func():
-		ProfileData.set_value("favorite", "")
-		_render())
-	favorites.add_child(none_button)
-	for id: String in FIGHTERS:
-		if not ProfileData.is_fighter_unlocked(id):
-			continue
-		var tile := Button.new()
-		tile.custom_minimum_size = Vector2(72, 66)
-		tile.icon = load("res://assets/avatars/%s.png" % id) if ResourceLoader.exists("res://assets/avatars/%s.png" % id) else null
-		tile.add_theme_constant_override("icon_max_width", 36)
-		tile.text = str(FIGHTER_NAMES.get(id, id.to_upper()))
-		tile.add_theme_font_size_override("font_size", 8)
-		var fav_style := StyleBoxFlat.new()
-		fav_style.bg_color = Color(1, 0.80, 0.18, 0.18) if ProfileData.get_value("favorite") == id else Color(1, 1, 1, 0.05)
-		fav_style.border_color = GOLD if ProfileData.get_value("favorite") == id else Color(1, 1, 1, 0.12)
-		fav_style.set_border_width_all(2)
-		fav_style.set_corner_radius_all(7)
-		tile.add_theme_stylebox_override("normal", fav_style)
-		tile.add_theme_stylebox_override("hover", fav_style)
-		tile.add_theme_stylebox_override("pressed", fav_style)
-		_setup_button_feedback(tile)
-		tile.pressed.connect(func():
-			ProfileData.set_value("favorite", id)
-			_render())
-		favorites.add_child(tile)
-	var stats_head := _hbox(body, 8)
-	_label(stats_head, _t("profile_stats"), 13, GOLD)
-	var stats := GridContainer.new()
-	stats.columns = 4
-	stats.add_theme_constant_override("h_separation", 8)
-	stats.add_theme_constant_override("v_separation", 7)
-	body.add_child(stats)
-	var stat_data := [
-		["stat_achievements", "trophy", "achievements"], ["stat_level", "star", "level"], ["stat_fights_won", "fist", "fights_won"],
-		["stat_versus_wins", "swords", "versus_wins"], ["stat_tower", "tower", "tower_best"], ["stat_bosses", "skull", "bosses"],
-		["stat_islands", "map", "islands"], ["stat_fighters", "dog", "fighters"], ["stat_cosmetics", "sparkle", "cosmetics"],
-		["stat_worlds", "tree", "worlds"], ["stat_deaths", "heart", "deaths"], ["stat_revives", "sun", "revives"],
-		["stat_diamonds", "gem", "diamonds_earned"]
-	]
-	for entry: Array in stat_data:
-		var card := _make_mini_card(stats, 112, 64)
-		_image(card, "res://assets/icons/%s.png" % entry[1], 23, 23)
-		_label(card, _t(entry[0]), 8, Color(0.86, 0.88, 0.96), true)
-		var stat_value := ProfileData.unlocked_count() if str(entry[2]) == "achievements" else ProfileData.get_stat(str(entry[2]))
-		_title(card, str(stat_value), 14, GOLD)
-	_draw_profile_highlights(body)
-	var since := str(ProfileData.get_value("created_at"))
-	_label(body, "%s %s" % [_t("profile_since"), since], 9, Color(0.72, 0.69, 0.60))
-
-
 func _draw_profile_highlights(parent: Control) -> void:
 	var header := _hbox(parent, 8)
 	_label(header, _t("profile_achievement_highlights"), 13, GOLD)
@@ -1637,127 +1798,6 @@ func _draw_profile_highlights(parent: Control) -> void:
 		tile.pressed.connect(func(): _set_and_render("profile_tab", "ach"))
 		grid.add_child(tile)
 
-func _draw_profile_achievements(parent: Control) -> void:
-	var total := achievement_catalog.size()
-	var done := ProfileData.unlocked_count()
-	_label(parent, _t("ach_count", {"done": done, "total": total}), 15, GOLD, true)
-	var bar := ProgressBar.new()
-	bar.min_value = 0
-	bar.max_value = maxf(1.0, float(total))
-	bar.value = done
-	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(0, 9)
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(1, 1, 1, 0.12)
-	bg.set_corner_radius_all(5)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = GOLD
-	fill.set_corner_radius_all(5)
-	bar.add_theme_stylebox_override("background", bg)
-	bar.add_theme_stylebox_override("fill", fill)
-	parent.add_child(bar)
-
-	var filters := _hbox(parent, 6)
-	for filter_id: String in ["all", "done", "todo"]:
-		_button(filters, _t("ach_filter_" + filter_id), func(): _set_and_render("achievement_filter", filter_id), "primary" if achievement_filter == filter_id else "ghost", 110, 31)
-
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.custom_minimum_size = Vector2(0, 300)
-	parent.add_child(scroll)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 9)
-	grid.add_theme_constant_override("v_separation", 8)
-	scroll.add_child(grid)
-
-	var ids: Array = achievement_catalog.keys()
-	ids.sort_custom(func(a: String, b: String) -> bool:
-		var unlocked_a := ProfileData.is_achievement_unlocked(a)
-		var unlocked_b := ProfileData.is_achievement_unlocked(b)
-		if unlocked_a != unlocked_b:
-			return unlocked_a
-		var rank := {"common": 0, "uncommon": 1, "rare": 2, "epic": 3, "legendary": 4, "secret": 5}
-		var def_a: Dictionary = achievement_catalog[a]
-		var def_b: Dictionary = achievement_catalog[b]
-		var rarity_a := int(rank.get(str(def_a.get("rarity", "common")), 0))
-		var rarity_b := int(rank.get(str(def_b.get("rarity", "common")), 0))
-		return rarity_a < rarity_b if rarity_a != rarity_b else str(a) < str(b)
-	)
-
-	for id_value: Variant in ids:
-		var id := str(id_value)
-		var definition: Dictionary = achievement_catalog[id]
-		var unlocked := ProfileData.is_achievement_unlocked(id)
-		if achievement_filter == "done" and not unlocked:
-			continue
-		if achievement_filter == "todo" and unlocked:
-			continue
-		var secret := bool(definition.get("secret", false)) and not unlocked
-		var rarity := str(definition.get("rarity", "common"))
-		var rarity_color := _achievement_rarity_color(rarity)
-		var card := PanelContainer.new()
-		card.custom_minimum_size = Vector2(330, 116)
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.tooltip_text = _t("ach_secret_hint") if secret else _achievement_description(definition)
-		var card_style := StyleBoxFlat.new()
-		card_style.bg_color = Color(0.045, 0.05, 0.12, 0.94) if unlocked else Color(0.025, 0.029, 0.075, 0.88)
-		card_style.border_color = rarity_color if unlocked else Color(rarity_color, 0.38)
-		card_style.set_border_width_all(2 if unlocked else 1)
-		card_style.set_corner_radius_all(9)
-		card_style.set_content_margin(SIDE_LEFT, 8)
-		card_style.set_content_margin(SIDE_RIGHT, 8)
-		card_style.set_content_margin(SIDE_TOP, 7)
-		card_style.set_content_margin(SIDE_BOTTOM, 7)
-		card.add_theme_stylebox_override("panel", card_style)
-		grid.add_child(card)
-
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
-		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.add_child(row)
-		if secret:
-			var secret_mark := _title(row, "?", 30, Color(0.70, 0.72, 0.78))
-			secret_mark.custom_minimum_size = Vector2(48, 52)
-		else:
-			var icon_path := "res://assets/achievements/%s.png" % id
-			var icon := _image(row, icon_path, 48, 48)
-			icon.modulate = Color.WHITE if unlocked else Color(0.48, 0.50, 0.56)
-
-		var details := VBoxContainer.new()
-		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		details.add_theme_constant_override("separation", 2)
-		row.add_child(details)
-		var title_text := _t("ach_secret_title") if secret else _achievement_title(definition)
-		_label(details, title_text, 10, Color.WHITE if unlocked else Color(0.78, 0.80, 0.86), true)
-		if not secret:
-			_label(details, _achievement_description(definition), 8, Color(0.82, 0.84, 0.91))
-			if not unlocked:
-				var progress: Dictionary = ProfileData.get_achievement_progress(id)
-				if not progress.is_empty():
-					var progress_row := _hbox(details, 5)
-					var progress_bar := ProgressBar.new()
-					progress_bar.min_value = 0
-					progress_bar.max_value = maxi(1, int(progress.get("target", 1)))
-					progress_bar.value = int(progress.get("current", 0))
-					progress_bar.show_percentage = false
-					progress_bar.custom_minimum_size = Vector2(110, 6)
-					var progress_bg := StyleBoxFlat.new()
-					progress_bg.bg_color = Color(1, 1, 1, 0.12)
-					progress_bg.set_corner_radius_all(3)
-					var progress_fill := StyleBoxFlat.new()
-					progress_fill.bg_color = rarity_color
-					progress_fill.set_corner_radius_all(3)
-					progress_bar.add_theme_stylebox_override("background", progress_bg)
-					progress_bar.add_theme_stylebox_override("fill", progress_fill)
-					progress_row.add_child(progress_bar)
-					_label(progress_row, "%d/%d" % [int(progress.get("current", 0)), int(progress.get("target", 1))], 8, Color(0.82, 0.84, 0.91), true)
-		var status_text := "%s  ·  +%d 💎" % [_rarity_label(rarity), _achievement_reward(rarity)]
-		status_text += "  ·  " + (_t("ach_status_unlocked") if unlocked else _t("ach_status_locked"))
-		_label(details, status_text, 8, GREEN if unlocked else rarity_color, true)
-
 func _load_achievement_catalog() -> void:
 	achievement_catalog.clear()
 	var file := FileAccess.open("res://data/achievements.json", FileAccess.READ)
@@ -1805,129 +1845,6 @@ func _rarity_label(rarity: String) -> String:
 
 func _achievement_reward(rarity: String) -> int:
 	return int({"common": 1, "uncommon": 2, "rare": 5, "epic": 10, "legendary": 25, "secret": 50}.get(rarity, 1))
-
-func _draw_profile_look(parent: Control) -> void:
-	var kind := str(profile_look_pick.get("kind", ""))
-	var id := str(profile_look_pick.get("id", ""))
-	var preview_avatar := id if kind == "avatar" else str(ProfileData.get_value("avatar"))
-	var preview_background := id if kind == "background" else str(ProfileData.get_value("background"))
-	var preview_frame := id if kind == "frame" else str(ProfileData.get_value("frame"))
-	var head := _hbox(parent, 10)
-	_draw_profile_badge(head, 68, preview_avatar, preview_background, preview_frame)
-	var intro := VBoxContainer.new()
-	intro.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	intro.add_theme_constant_override("separation", 3)
-	head.add_child(intro)
-	_title(intro, str(ProfileData.get_value("nick")), 15, Color.WHITE)
-	_label(intro, "💎 %d" % int(ProfileData.get_value("diamonds")), 13, Color(0.55, 0.91, 1.0))
-	var hint := profile_look_message if not profile_look_message.is_empty() else (_profile_item_name(id) if not id.is_empty() else _t("profile_look_hint"))
-	_label(intro, hint, 9, GOLD_LIGHT)
-	var action_label := _t("look_pick_hint")
-	var action_disabled := true
-	if not id.is_empty():
-		if _profile_item_equipped(kind, id):
-			action_label = _t("look_equipped")
-		elif ProfileData.owns_profile_item(kind, id):
-			action_label = _t("look_equip")
-			action_disabled = false
-		elif kind == "avatar" and _profile_avatar_locked(id):
-			action_label = _t("look_locked_fighter")
-		else:
-			action_label = "%s · %d 💎" % [_t("look_buy"), _profile_item_price(kind, id)]
-			action_disabled = false
-	var action := _button(head, action_label, func(): _profile_commit_pick(), "primary", 174, 42)
-	action.disabled = action_disabled
-
-	var tabs := _hbox(parent, 6)
-	for cat: String in ["fighters", "npcs", "backgrounds", "frames"]:
-		_button(tabs, _t("profile_look_" + cat), func(): _profile_set_category(cat), "primary" if profile_look_category == cat else "ghost", 120, 31)
-
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	parent.add_child(scroll)
-	var grid := GridContainer.new()
-	grid.columns = 7
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 7)
-	grid.add_theme_constant_override("v_separation", 7)
-	scroll.add_child(grid)
-	if profile_look_category in ["fighters", "npcs"]:
-		var directory := DirAccess.open("res://assets/avatars")
-		if directory:
-			var files := directory.get_files()
-			files.sort()
-			for filename: String in files:
-				if filename.get_extension().to_lower() != "png":
-					continue
-				var avatar_id := filename.get_basename()
-				var is_fighter := FIGHTERS.has(avatar_id) or STORY_BOSSES.has(avatar_id)
-				if profile_look_category == "fighters" and not is_fighter:
-					continue
-				if profile_look_category == "npcs" and is_fighter:
-					continue
-				_add_profile_look_tile(grid, "avatar", avatar_id, "res://assets/avatars/%s" % filename, _profile_avatar_price(avatar_id), _profile_avatar_locked(avatar_id))
-	elif profile_look_category == "backgrounds":
-		for definition: Dictionary in PROFILE_BACKGROUNDS:
-			_add_profile_look_tile(grid, "background", str(definition.id), "", int(definition.price), false, Color(str(definition.color)))
-	else:
-		for definition: Dictionary in PROFILE_FRAMES:
-			_add_profile_look_tile(grid, "frame", str(definition.id), "", int(definition.price), false, Color("#111522"), Color(str(definition.color)))
-
-func _add_profile_look_tile(parent: Control, kind: String, id: String, image_path: String, price: int, locked: bool, swatch: Color = Color("#111522"), frame_color: Color = GOLD) -> void:
-	var owned := ProfileData.owns_profile_item(kind, id)
-	var equipped := _profile_item_equipped(kind, id)
-	var selected := str(profile_look_pick.get("kind", "")) == kind and str(profile_look_pick.get("id", "")) == id
-	var button := Button.new()
-	button.custom_minimum_size = Vector2(84, 82)
-	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.add_theme_font_size_override("font_size", 8)
-	button.text = _profile_item_name(id) + "\n" + ("✓" if equipped else "🔒" if locked else "GRÁTIS" if owned else "%d 💎" % price)
-	button.tooltip_text = _profile_item_name(id)
-	if not image_path.is_empty() and ResourceLoader.exists(image_path):
-		button.icon = load(image_path)
-		button.add_theme_constant_override("icon_max_width", 42)
-	var normal := StyleBoxFlat.new()
-	if selected or equipped:
-		normal.bg_color = Color(1.0, 0.80, 0.18, 0.18)
-	else:
-		normal.bg_color = swatch if kind == "background" else Color("#111522")
-	if selected or equipped:
-		normal.border_color = GOLD
-	elif kind == "frame":
-		normal.border_color = frame_color
-	else:
-		normal.border_color = Color(1, 1, 1, 0.18)
-	normal.set_border_width_all(2 if selected or equipped else 1)
-	normal.set_corner_radius_all(8)
-	button.add_theme_stylebox_override("normal", normal)
-	button.add_theme_stylebox_override("hover", normal)
-	button.add_theme_stylebox_override("pressed", normal)
-	_setup_button_feedback(button)
-	if locked:
-		button.modulate = Color(0.62, 0.62, 0.68)
-	button.pressed.connect(func(): _profile_pick(kind, id))
-	parent.add_child(button)
-
-
-func _show_nickname_dialog() -> void:
-	var dialog := ConfirmationDialog.new()
-	dialog.title = _t("profile_nick_edit")
-	dialog.ok_button_text = "SALVAR"
-	var edit := LineEdit.new()
-	edit.text = str(ProfileData.get_value("nick"))
-	edit.placeholder_text = "Meme Fighter"
-	edit.max_length = 14
-	edit.custom_minimum_size = Vector2(320, 38)
-	dialog.add_child(edit)
-	dialog.confirmed.connect(func():
-		var nickname := edit.text.strip_edges()
-		if not nickname.is_empty():
-			ProfileData.set_value("nick", nickname)
-			ProfileData.set_stat("nick_set", 1)
-		_render())
-	add_child(dialog)
-	dialog.popup_centered(Vector2i(380, 150))
 
 func _draw_controls(parent: VBoxContainer) -> void:
 	var panel := _make_panel(parent, Color(0.04, 0.04, 0.09, 0.82), Color(1, 0.843, 0, 0.6), 22)
@@ -2070,10 +1987,14 @@ func _start_versus(with_items: bool) -> void:
 	var difficulty := StringName(str(options_values.get("difficulty", "medium")))
 	var setup := BattleModes.versus(StringName(versus_locked_p1), StringName(rival_character), selected_stage, training_mode or versus_mode == "cpu", difficulty)
 	setup.training = training_mode
-	if with_items and not versus_picks.is_empty():
+	if with_items and not versus_offer.is_empty():
 		var rng := RandomNumberGenerator.new()
 		rng.randomize()
-		setup.player_items = versus_picks.duplicate()
+		var mine: Array[StringName] = versus_picks.duplicate()
+		for item: StringName in versus_offer:
+			if mine.size() < ItemTable.PICK_COUNT and not mine.has(item):
+				mine.append(item)
+		setup.player_items = mine
 		setup.opponent_items = BattleItems.draw_offer(rng, ItemTable.PICK_COUNT)
 	_start_battle(setup)
 
@@ -2097,6 +2018,7 @@ func _open_battle() -> void:
 	battle_screen = BATTLE_SCENE.instantiate() as BattleScreen
 	battle_screen.configure(setup, _t, lang, names)
 	battle_screen.paused.connect(_on_battle_paused)
+	battle_screen.match_recorded.connect(_on_match_recorded)
 	battle_screen.finished.connect(_on_battle_finished, CONNECT_DEFERRED)
 	add_child(battle_screen)
 

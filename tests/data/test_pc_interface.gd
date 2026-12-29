@@ -1,6 +1,8 @@
 extends TestCase
 ## Garantias da entrega PC: sprites reais de lutadores e ausência de HUDs virtuais.
 
+const SELECT_PATH := "res://screens/versus/fighter_select.gd"
+const GRID_PATH := "res://screens/versus/fighter_grid.gd"
 const MAIN_PATH := "res://scripts/main.gd"
 const SPRITES_PATH := "res://fighting/view/fighter_sprites.gd"
 const FIGHTERS := [
@@ -34,7 +36,8 @@ func test_game_screens_do_not_create_virtual_combat_buttons() -> void:
 
 func test_character_selection_uses_supplied_portrait_art() -> void:
 	var source := FileAccess.get_file_as_string(MAIN_PATH)
-	check(source.contains('_fighter_asset_path(versus_cursor, "portrait")'), "prévia usa retrato autoral do lutador")
+	var select := FileAccess.get_file_as_string(SELECT_PATH)
+	check(select.contains('"res://assets/sprites-v2/%s/portrait.png" % id'), "prévia usa retrato autoral do lutador")
 	check(source.contains('battle_screen.tscn'), "o menu abre a arena de combate")
 	check(FileAccess.get_file_as_string(SPRITES_PATH).contains('const ROOT := "res://assets/sprites-v2"'), "combate usa animação/pose original do personagem")
 	check(source.contains("achievement_catalog.size()"), "perfil usa o catálogo de metadados para o total de conquistas")
@@ -48,7 +51,8 @@ func test_pc_menus_use_animated_focus_without_white_outline() -> void:
 	check(source.contains('button.focus_entered.connect(_set_button_focus_state.bind(button, true))'), "foco do teclado ativa o feedback")
 	check(source.contains('tween.set_loops()'), "feedback permanece animado enquanto o botão está ativo")
 	check(not source.contains('icon_max_width ='), "largura dos ícones usa override de constante do tema")
-	check(source.contains('tile.name = "Fighter_" + id'), "seleção permite focar o personagem em destaque")
+	var grid := FileAccess.get_file_as_string(GRID_PATH)
+	check(grid.contains('tile.name = "Fighter_" + id'), "seleção permite focar o personagem em destaque")
 
 func test_versus_selection_respects_unlock_rules_by_side_and_mode() -> void:
 	var source := FileAccess.get_file_as_string(MAIN_PATH)
