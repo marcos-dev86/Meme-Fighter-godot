@@ -52,3 +52,9 @@ A Godot 4.8.x não está instalada neste ambiente de edição. Portanto, a impor
 - Automatizado: `godot --headless --path . --script res://tests/run_tests.gd` com 156 testes e 0 falhas (novos em `tests/unit/test_stage_camera.gd`).
 - Visual: capturas da batalha real em display virtual (OpenGL por software) nos cenários 1, 2, 9 e 10.
 - Não testado: partida jogada com teclado ou controle, desempenho em hardware real e os demais cenários dentro da batalha.
+
+## Dash e agachamento (31/12/2026)
+
+- Automatizado: 166 testes, 0 falhas (`tests/unit/test_crouch_dash.gd`). Testes antigos de velocidade, quadros do dash e teclas foram atualizados para as regras novas.
+- Visual: batalha real em display virtual, comandos enviados como eventos de botão (golpe alto passando, chute baixo, levantar, gancho, escudo, dash).
+- Não testado: teclado e controle físicos, sensação de jogo e equilíbrio entre lutadores.

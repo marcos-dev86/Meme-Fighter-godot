@@ -24,7 +24,7 @@ func test_trial_fighters_load_every_extra_frame() -> void:
 		for animation: StringName in [&"flash", &"guard", &"hurt", &"cast", &"ko"]:
 			check_eq(sprites.frame_count(animation), 3, "%s: %s com 3 quadros" % [id, animation])
 		# O Orc é o único do lote com um segundo quadro original de investida.
-		check_eq(sprites.frame_count(&"dash"), 4 if id == &"orc" else 3, "%s: investida" % id)
+		check_eq(sprites.frame_count(&"dash"), 7 if id == &"orc" else 6, "%s: investida com arranque e freada" % id)
 		check_eq(sprites.frame_count(&"idle"), 8, "%s: respiração em 8 passos" % id)
 		check_eq(sprites.frame_count(&"walk"), 10, "%s: caminhada em 10 passos" % id)
 		check_eq(sprites.frame_count(&"charge"), 6 if id in AURA else 5, "%s: quadros da aura" % id)

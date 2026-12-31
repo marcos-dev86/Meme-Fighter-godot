@@ -40,6 +40,7 @@ var _cpu_item_clock := 0.0
 var _held_left: Array[bool] = [false, false]
 var _held_right: Array[bool] = [false, false]
 var _held_shield: Array[bool] = [false, false]
+var _held_down: Array[bool] = [false, false]
 var _seen_attacks: Array[AttackState] = [null, null]
 var _seen_grounded: Array[bool] = [true, true]
 var _seen_dash: Array[bool] = [false, false]
@@ -90,7 +91,8 @@ func command(index: int, action: StringName, pressed: bool = true) -> void:
 			use_item(index, items[index].first_slot())
 
 
-func set_held(index: int, left: bool, right: bool, shield: bool) -> void:
+func set_held(index: int, left: bool, right: bool, shield: bool, down: bool = false) -> void:
+	_held_down[index] = down
 	_held_left[index] = left
 	_held_right[index] = right
 	_held_shield[index] = shield
@@ -157,6 +159,8 @@ func _step_fight(delta: float) -> void:
 	_announce_actions()
 	for index in 2:
 		var melee := CombatResolver.resolve(fighters[index], fighters[1 - index], rng)
+		if melee == null:
+			melee = CombatResolver.resolve_dash(fighters[index], fighters[1 - index])
 		if melee != null:
 			melee.attacker_index = index
 			_register_hit(melee)
@@ -169,6 +173,7 @@ func _step_fight(delta: float) -> void:
 func _apply_held(index: int, delta: float) -> void:
 	var fighter := fighters[index]
 	fighter.set_shield(_held_shield[index])
+	fighter.set_crouch(_held_down[index])
 	if not fighter.can_act():
 		return
 	var direction := int(_held_right[index]) - int(_held_left[index])
@@ -222,7 +227,9 @@ func _announce_actions() -> void:
 func _register_hit(result: HitResult) -> void:
 	if result.dodged:
 		return
-	tally.hit(result.attacker_index == 0, result.dealt, result.blocked, result.attack_id)
+	# O encostão do dash não conta nas estatísticas de golpes.
+	if result.attack_id != &"dash":
+		tally.hit(result.attacker_index == 0, result.dealt, result.blocked, result.attack_id)
 	hit_landed.emit(result)
 
 

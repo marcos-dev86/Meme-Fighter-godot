@@ -251,3 +251,15 @@ Lógica pura testada sem cena (dano, dificuldade, grafo de missões, retorno do 
 - `StageAmbience` anima aves, torcida (`assets/npc-walk`), fumaça, moinho, bandeirolas, barcos, água, fogo, luzes, cristais, névoa e clima. `reduce_fx` desliga o clima; `light_mode` reduz a quantidade.
 - Camadas geradas por `tools/art/make_stage_layers.py` (cenários 1 a 12 redesenhados em 2560x720; o 13 mantém a pintura, espelhada nas laterais). As miniaturas `stage1..12.webp` foram regeneradas a partir das novas camadas.
 - `StageRig` junta cenário e câmera para a `BattleScreen`.
+
+## Movimentação, dash e agachamento (dez/2026)
+
+- **Velocidade:** `MOVE_SPEED_MULT = 1.25` multiplica `speed` e `dash_speed` de cada `FighterDef`; os `.tres` não mudaram. Vale também para os chefes. Pulo e gravidade não mudaram. Sem aceleração: a resposta continua imediata.
+- **Dash:** duração de 0,18 s e recarga iguais. A animação passou de 3 quadros (4 no Orc) para 6 (7 no Orc), mais 1 de freada (`dash_end`, 0,07 s, só visual, cancelado por qualquer ação). Os tempos vêm de `FighterMotion.dash_frame`, ligados ao progresso do movimento, não a um FPS fixo.
+- **Dano do dash:** 2% da vida máxima do alvo, uma vez por dash, sem atordoar nem contar combo ou estatística. Invulnerabilidade e esquiva valem; bloqueado, sofre a redução do escudo e gasta 25% do custo de energia.
+- **Agachamento:** `CrouchState` (em pé, descendo 0,08 s, agachado, levantando 0,12 s). Área vulnerável de 62% da altura, com os pés no lugar. Caminhada agachada a 45%.
+- **Levantar único:** soltar o botão, gancho, SUPER, escudo, pulo, dash e aura chamam `request_stand()`, que usa a animação `stand_up`, guarda o primeiro pedido e o executa ao terminar. Levar um golpe cancela o pedido. Energia da SUPER só é gasta quando ela começa.
+- **Chute baixo:** golpe rápido agachado usa `data/attacks/crouch_kick.tres` e o dano do golpe rápido; continua agachado.
+- **Alturas (`AttackDef.level`):** `high` (golpe rápido) termina a 70% da altura do atacante, limitado a 75% da do alvo; `mid` (gancho) cobre o corpo; `low` (chute) cobre os 25% de baixo. A SUPER segue a trajetória do projétil. Atacante bem mais baixo que o alvo ainda acerta agachado com o golpe rápido (geometria).
+- **Chefes do modo história** (`CombatLibrary.STORY_BOSSES`) não agacham.
+- Quadros gerados por `tools/art/make_combat_frames.py`. `FighterCore` guarda dados e dano; `FighterModel`, comandos.

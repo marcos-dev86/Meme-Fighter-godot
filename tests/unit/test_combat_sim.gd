@@ -27,7 +27,7 @@ func test_walk_jump_and_bounds() -> void:
 	var player := sim.fighters[0]
 	sim.set_held(0, false, true, false)
 	_run(sim, 0.5)
-	check_near(player.position.x, 200.0 + 4.0 * 30, 4.1, "anda 4 px por quadro de 60 Hz")
+	check_near(player.position.x, 200.0 + 4.0 * CombatConfig.MOVE_SPEED_MULT * 30, 5.1, "anda 4 px por quadro, com o fator de velocidade")
 	check_eq(player.state, &"walk", "estado andando")
 	sim.set_held(0, true, false, false)
 	_run(sim, 4.0)
@@ -58,7 +58,7 @@ func test_dash_and_cooldown() -> void:
 	var player := sim.fighters[0]
 	sim.command(0, &"dash_right")
 	_run(sim, 0.18)
-	check_near(player.position.x, 200.0 + 16.0 * 11, 17.0, "distância do dash")
+	check_near(player.position.x, 200.0 + 16.0 * CombatConfig.MOVE_SPEED_MULT * 11, 21.0, "distância do dash")
 	var after := player.position.x
 	sim.command(0, &"dash_right")
 	check(player.dash_time <= 0.0, "recarga do dash")
@@ -166,7 +166,7 @@ func test_status_effects() -> void:
 	var before := player.position.x
 	sim.set_held(0, false, true, false)
 	_run(sim, 0.5)
-	check_near(player.position.x - before, 4.0 * 0.45 * 30, 2.0, "congelado anda a 45%")
+	check_near(player.position.x - before, 4.0 * CombatConfig.MOVE_SPEED_MULT * 0.45 * 30, 2.5, "congelado anda a 45%")
 
 
 func test_ko_rounds_and_match_end() -> void:

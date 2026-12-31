@@ -51,8 +51,10 @@ func test_solo_keys_match_controls() -> void:
 	}
 	for base: StringName in expected:
 		check(_is_bound(InputActions.solo_action(base), expected[base]), "tecla de %s" % base)
+	check(_is_bound(InputActions.solo_action(&"block"), KEY_Q), "defesa em Q")
 	for code: Key in [KEY_S, KEY_DOWN]:
-		check(_is_bound(InputActions.solo_action(&"block"), code), "defesa em S e seta para baixo")
+		check(_is_bound(InputActions.solo_action(&"move_down"), code), "agachar em S e seta para baixo")
+		check(not _is_bound(InputActions.solo_action(&"block"), code), "agachar não defende")
 	for code: Key in [KEY_W, KEY_UP, KEY_SPACE]:
 		check(_is_bound(InputActions.solo_action(&"jump"), code), "pulo em W, seta para cima e espaço")
 

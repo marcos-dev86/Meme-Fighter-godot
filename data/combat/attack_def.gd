@@ -12,5 +12,7 @@ extends Resource
 ## Alcance acima da cabeça (gancho pega quem está pulando baixo).
 @export var rise: float = 0.0
 ## Arremessado: em vez de hitbox no corpo, sai um projétil (a largura vem do reach).
+## Altura do golpe: "high" passa por cima de quem agacha, "mid" pega o corpo, "low" é rasteiro.
+@export var level: StringName = &"mid"
 @export var projectile: bool = false
 @export var projectile_speed: float = 0.0

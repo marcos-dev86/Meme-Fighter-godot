@@ -95,3 +95,7 @@ As interfaces (luta, escolha de item, HUD etc.) devem ficar **idênticas ou o ma
 ## Sprites base restaurados (dez/2026)
 
 O commit `4168c30` apagou `assets/sprites-v2/<lutador>/` de 14 lutadores. O código carrega essas pastas primeiro (retrato, idle e golpes), então elas foram recuperadas do histórico. Não apagar a pasta inteira: ver `PNGS_SEM_USO.md`.
+
+## Escudo saiu do "para baixo" (dez/2026)
+
+O escudo usava as mesmas teclas de `move_down` (S no P1; S e seta para baixo sozinho; seta para baixo no P2), o que impede agachar. `Q` estava livre em todas as ações e no código. Novo: P1 e um jogador defendem com `Q`; P2 com `Num4` (mantida) ou `I`. Controle continua no botão de ombro esquerdo.

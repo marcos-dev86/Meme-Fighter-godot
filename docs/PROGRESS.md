@@ -61,3 +61,7 @@ Projeto: **porte e melhoria do Meme Fighter RPG (React Native/Expo) para a Godot
 ## Parte 1: câmera e cenários (dez/2026)
 
 Concluído: câmera dinâmica com zoom, limites maiores, 12 cenários largos com Parallax e elementos animados, sprites base restaurados. Pendente: Parte 2 (velocidade, dash, agachamento) e Parte 3 (escudo).
+
+## Parte 2: velocidade, dash e agachamento (dez/2026)
+
+Concluído: velocidade 25% maior, dash com mais quadros e dano pequeno, agachamento completo para os 14 lutadores, teclas do escudo. Pendente: Parte 3 (efeitos visuais do escudo com `escudo.gif`).

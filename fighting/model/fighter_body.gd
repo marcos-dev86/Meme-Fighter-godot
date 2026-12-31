@@ -35,10 +35,16 @@ func feet() -> Vector2:
 	return Vector2(center_x(), position.y + height())
 
 
+## A base fica nos pés; agachado, o topo desce e golpes altos passam por cima.
 func hurtbox() -> Rect2:
+	var tall := height() * hurt_height_ratio()
 	return Rect2(
-		position.x + def.draw_width * CombatConfig.HURTBOX_OFFSET_RATIO, position.y,
-		def.draw_width * CombatConfig.HURTBOX_WIDTH_RATIO, height())
+		position.x + def.draw_width * CombatConfig.HURTBOX_OFFSET_RATIO, position.y + height() - tall,
+		def.draw_width * CombatConfig.HURTBOX_WIDTH_RATIO, tall)
+
+
+func hurt_height_ratio() -> float:
+	return 1.0
 
 
 func clamp_to_arena() -> void:

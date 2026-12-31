@@ -11,3 +11,4 @@ recovery = 0.17
 reach = 75.0
 energy_gain = 8.0
 damage_spread = 0.15
+level = &"high"

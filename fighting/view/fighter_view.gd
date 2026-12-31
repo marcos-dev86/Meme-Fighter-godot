@@ -88,6 +88,15 @@ func _animation() -> StringName:
 		return &"release" if model.attack.phase == AttackState.ACTIVE else &"recover"
 	if model.dash_time > 0.0:
 		return &"dash"
+	match model.crouch.stance:
+		CrouchState.Stance.LOWERING:
+			return &"crouch_start"
+		CrouchState.Stance.LOW:
+			return &"crouch_walk" if model.state == &"crouch_walk" else &"crouch"
+		CrouchState.Stance.RISING:
+			return &"stand_up"
+	if model.dash_recover > 0.0 and model.state == &"idle" and model.grounded:
+		return &"dash_end"
 	if _motion.is_jumping(model) and model.state in [&"idle", &"walk"] and sprites.frame_count(FighterMotion.JUMP) > 0:
 		return FighterMotion.JUMP
 	match model.state:

@@ -50,7 +50,8 @@ func poll(sim: BattleSim) -> void:
 	sim.set_held(index,
 		Input.is_action_pressed(_action(&"move_left")),
 		Input.is_action_pressed(_action(&"move_right")),
-		Input.is_action_pressed(_action(&"block")))
+		Input.is_action_pressed(_action(&"block")),
+		Input.is_action_pressed(_action(&"move_down")))
 	# A tecla pode ter sido solta enquanto a luta estava pausada.
 	if sim.fighters[index].charging and not Input.is_action_pressed(_action(&"charge")):
 		sim.command(index, &"charge", false)

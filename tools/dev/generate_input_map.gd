@@ -3,24 +3,24 @@ extends SceneTree
 ## Uso: godot --headless --path . --script res://tools/dev/generate_input_map.gd
 ## Rode de novo para regenerar; os eventos ficam editáveis em Configurações do Projeto > Mapa de Entrada.
 
-# Um jogador: WASD ou setas para mover, J/K/L para os golpes, U segura a AURA, E usa item.
+# Um jogador: WASD ou setas para mover (S/↓ agacha), Q defende, J/K/L golpeiam, U segura a AURA, E usa item.
 const KEYS_SOLO: Dictionary = {
 	"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 	"move_up": [KEY_W, KEY_UP], "move_down": [KEY_S, KEY_DOWN],
 	"jump": [KEY_W, KEY_UP, KEY_SPACE], "attack_light": [KEY_J], "attack_heavy": [KEY_K],
-	"special": [KEY_L], "block": [KEY_S, KEY_DOWN], "charge": [KEY_U], "dash": [KEY_SHIFT], "use_item": [KEY_E],
+	"special": [KEY_L], "block": [KEY_Q], "charge": [KEY_U], "dash": [KEY_SHIFT], "use_item": [KEY_E],
 }
 # Dois jogadores no mesmo teclado. Jogador 1 (WASD): F FLASH, G FORTE, H SUPER, T AURA, R item.
 # Jogador 2 (setas): K/L/Ç ou o teclado numérico 1/2/3. No layout americano o "Ç" é a tecla ";".
 const KEYS_P1: Dictionary = {
 	"move_left": [KEY_A], "move_right": [KEY_D], "move_up": [KEY_W], "move_down": [KEY_S],
 	"jump": [KEY_W, KEY_SPACE], "attack_light": [KEY_F], "attack_heavy": [KEY_G],
-	"special": [KEY_H], "block": [KEY_S], "charge": [KEY_T], "dash": [KEY_SHIFT], "use_item": [KEY_R],
+	"special": [KEY_H], "block": [KEY_Q], "charge": [KEY_T], "dash": [KEY_SHIFT], "use_item": [KEY_R],
 }
 const KEYS_P2: Dictionary = {
 	"move_left": [KEY_LEFT], "move_right": [KEY_RIGHT], "move_up": [KEY_UP], "move_down": [KEY_DOWN],
 	"jump": [KEY_UP], "attack_light": [KEY_KP_1, KEY_K], "attack_heavy": [KEY_KP_2, KEY_L],
-	"special": [KEY_KP_3, KEY_SEMICOLON], "block": [KEY_DOWN, KEY_KP_4], "charge": [KEY_KP_5, KEY_O],
+	"special": [KEY_KP_3, KEY_SEMICOLON], "block": [KEY_KP_4, KEY_I], "charge": [KEY_KP_5, KEY_O],
 	"dash": [KEY_SHIFT, KEY_KP_0], "use_item": [KEY_KP_6, KEY_P],
 }
 # Qual Shift: o do jogador 1 é o esquerdo, o do jogador 2 é o direito.

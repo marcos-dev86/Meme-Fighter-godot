@@ -10,6 +10,7 @@ const LANDING_TIME := 0.09
 const APEX_RISING := -4.0
 const APEX_FALLING := 5.0
 const IDLE_FRAME_TIME := 0.1
+const CROUCH_IDLE_FRAME_TIME := 0.35
 const CHARGE_FRAME_TIME := 0.07
 ## Passos originais do ciclo de caminhada.
 const WALK_STEPS := 5.0
@@ -54,6 +55,18 @@ func frame(animation: StringName, model: FighterModel, sprites: FighterSprites, 
 			return int(mood_clock / _paced(VICTORY_FRAME_TIME, animation, sprites)) % count
 		JUMP:
 			return _jump_frame(model)
+		&"crouch_start", &"stand_up":
+			return clampi(int(model.crouch.progress() * count), 0, count - 1)
+		&"crouch":
+			return int(time / CROUCH_IDLE_FRAME_TIME) % count
+		&"crouch_walk":
+			return int(time / CombatConfig.WALK_FRAME_TIME) % count
+		&"crouch_kick":
+			if model.attack == null or model.attack.phase == AttackState.ACTIVE:
+				return 1
+			return 0 if model.attack.phase == AttackState.STARTUP else count - 1
+		&"dash":
+			return dash_frame(1.0 - model.dash_time / CombatConfig.DASH_DURATION, count)
 	if not sprites.extended.has(animation):
 		return _original_frame(animation, model, count)
 	match animation:
@@ -70,8 +83,6 @@ func frame(animation: StringName, model: FighterModel, sprites: FighterSprites, 
 		&"cast":
 			var progress := 0.0 if model.attack == null else model.attack.time / maxf(0.01, model.attack.def.startup)
 			return clampi(int(progress * count), 0, count - 1)
-		&"dash":
-			return _original_frame(animation, model, count)
 		&"guard":
 			return 0 if time < 0.05 else 1 + int(time / GUARD_FRAME_TIME) % 2
 		&"hurt":
@@ -82,10 +93,18 @@ func frame(animation: StringName, model: FighterModel, sprites: FighterSprites, 
 
 
 func _original_frame(animation: StringName, model: FighterModel, count: int) -> int:
-	if animation == &"dash":
-		var progress := 1.0 - model.dash_time / CombatConfig.DASH_DURATION
-		return clampi(int(progress * count), 0, count - 1)
 	return int(model.state_time / CombatConfig.WALK_FRAME_TIME) % count
+
+
+## Dois quadros curtos de arranque, o impulso no meio e a freada no fim.
+static func dash_frame(progress: float, count: int) -> int:
+	if count < 4:
+		return clampi(int(progress * count), 0, count - 1)
+	if progress < 0.18:
+		return 0 if progress < 0.09 else 1
+	if progress >= 0.82:
+		return count - 1
+	return clampi(2 + int((progress - 0.18) / 0.64 * (count - 3)), 2, count - 2)
 
 
 func _paced(time: float, animation: StringName, sprites: FighterSprites) -> float:

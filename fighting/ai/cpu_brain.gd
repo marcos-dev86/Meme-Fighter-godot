@@ -16,6 +16,7 @@ var params: Dictionary = {}
 var rng: RandomNumberGenerator
 var _decision_timer := 0.0
 var _move_direction := 0
+var _duck_left := 0.0
 
 
 func _init(difficulty: StringName, random: RandomNumberGenerator) -> void:
@@ -39,6 +40,8 @@ func tick(me: FighterModel, foe: FighterModel, delta: float, incoming: bool = fa
 	var distance := absf(me.position.x - foe.position.x)
 	var swinging := foe.attack != null and not foe.attack.def.projectile and foe.attack.phase != AttackState.RECOVERY
 	var threatened := incoming or (swinging and distance < THREAT_RANGE)
+	if _duck(me, foe, distance, swinging and distance < THREAT_RANGE, delta):
+		return
 	if incoming and me.energy < me.shield_cost and rng.randf() < float(params["shield"]):
 		me.jump()
 	elif threatened and me.can_act() and rng.randf() < float(params["shield"]):
@@ -60,6 +63,26 @@ func tick(me: FighterModel, foe: FighterModel, delta: float, incoming: bool = fa
 		me.stop_walking()
 
 
+## Contra golpe alto a CPU às vezes se abaixa e responde com o chute baixo.
+func _duck(me: FighterModel, foe: FighterModel, distance: float, threatened: bool, delta: float) -> bool:
+	if _duck_left > 0.0:
+		_duck_left -= delta
+		me.set_crouch(_duck_left > 0.0)
+		if (me.crouch.stance == CrouchState.Stance.LOW and me.attack == null and distance < ATTACK_RANGE
+				and foe.attack == null and rng.randf() < float(params["attack"]) * delta * 8.0):
+			me.start_attack(CombatLibrary.attack(&"flash"))
+		return true
+	if me.crouch.is_crouched():
+		me.set_crouch(false)
+		return true
+	if (threatened and me.can_crouch() and foe.attack.def.level == &"high" and me.grounded and me.can_act()
+			and rng.randf() < float(params["shield"]) * 0.5):
+		_duck_left = 0.4
+		me.set_crouch(true)
+		return true
+	return false
+
+
 func _farm_aura(me: FighterModel, distance: float) -> void:
 	if me.charging and (distance < CHARGE_STOP_RANGE or me.is_energy_full()):
 		me.set_charge(false)
@@ -77,7 +100,10 @@ func _decide(me: FighterModel, foe: FighterModel, distance: float) -> void:
 	elif distance < ATTACK_RANGE and me.can_act():
 		var roll := rng.randf()
 		var aggression := float(params["attack"])
-		if roll < aggression * FLASH_SHARE:
+		# Golpe alto não pega quem está agachado.
+		if roll < aggression * FLASH_SHARE and foe.crouch.is_crouched():
+			me.start_attack(CombatLibrary.attack(&"strong"))
+		elif roll < aggression * FLASH_SHARE:
 			me.start_attack(CombatLibrary.attack(&"flash"))
 		elif roll < aggression:
 			# O gancho é curto: de longe ele só bateria no ar.

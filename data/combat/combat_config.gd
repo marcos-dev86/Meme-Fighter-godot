@@ -23,6 +23,24 @@ const HURTBOX_WIDTH_RATIO := 0.625
 const HURTBOX_OFFSET_RATIO := 0.1875
 const SEPARATION_MARGIN := 3.0
 
+## Um só fator para caminhada e dash: acelerar um sempre acelera o outro na mesma proporção.
+const MOVE_SPEED_MULT := 1.25
+## Dano do dash: fração da vida máxima do alvo, uma vez por dash e sem interromper o alvo.
+const DASH_DAMAGE_RATIO := 0.02
+const DASH_CONTACT_REACH := 14.0
+## Bloquear um dash gasta só esta fração do custo do escudo.
+const DASH_BLOCK_COST_SCALE := 0.25
+## Quadro de frenagem depois do dash: só aparência, não trava nenhum comando.
+const DASH_RECOVERY_VISUAL := 0.07
+const CROUCH_START_TIME := 0.08
+const STAND_UP_TIME := 0.12
+## Altura da área vulnerável agachado, em relação a em pé.
+const CROUCH_HEIGHT_RATIO := 0.62
+const CROUCH_SPEED_RATIO := 0.45
+## Golpe alto: termina nesta altura do atacante, mas sempre alcança o alvo em pé.
+const HIGH_HIT_FLOOR := 0.7
+const HIGH_HIT_TARGET := 0.75
+const LOW_HIT_HEIGHT := 0.25
 const DASH_DURATION := 0.18
 const DASH_COOLDOWN := 0.26
 const DOUBLE_TAP_WINDOW := 0.3

@@ -9,7 +9,7 @@ const ROOT_EXTRA := "res://assets/sprites-v2-extra"
 const EXTENDED: Dictionary[StringName, Array] = {
 	&"idle": ["idle", "idle_c", "idle_a", "idle_c", "idle", "idle_d", "idle_b", "idle_d"],
 	&"walk": ["walk1", "walk1_a", "walk2", "walk2_a", "walk3", "walk3_a", "walk4", "walk4_a", "walk5", "walk5_a"],
-	&"dash": ["dash_a", "dash", "dash2", "dash_b"],
+	&"dash": ["dash_in1", "dash_in2", "dash_a", "dash", "dash2", "dash_b", "dash_out1"],
 	&"flash": ["flash_a", "flash", "flash_b"],
 	&"strong": ["strong_1", "strong_2", "strong_3", "strong_4", "strong_5"],
 	&"guard": ["guard_a", "guard", "guard_b"],
@@ -38,6 +38,17 @@ const UPPERCUT_SOURCE: Dictionary[StringName, String] = {
 }
 ## Andar refeito a partir de outra pose que não o walk2: o apoio vem dela.
 const STRIDE_SOURCE: Dictionary[StringName, String] = {&"poseidon": "idle"}
+## Agachamento e frenagem do dash (tools/art/make_combat_frames.py). "stand_up" é o único levantar.
+const COMBAT: Dictionary[StringName, Array] = {
+	&"crouch_start": ["crouch_1", "crouch_2"],
+	&"crouch": ["crouch_2", "crouch_2b"],
+	&"crouch_walk": ["cwalk_1", "cwalk_2", "cwalk_3", "cwalk_4"],
+	&"crouch_kick": ["ckick_1", "ckick_2", "ckick_3"],
+	&"stand_up": ["crouch_1", "crouch_0"],
+	&"dash_end": ["dash_out2"],
+}
+## Quadros desenhados a partir do idle: usam o apoio dele.
+const FROM_IDLE: Array[String] = ["crouch_", "cwalk_", "ckick_", "dash_in", "dash_out"]
 const EXPRESSIONS: Array[String] = ["exp1", "exp2", "exp3", "exp4"]
 ## Faixa de baixo da imagem usada para achar o centro dos pés.
 const FEET_BAND := 0.14
@@ -128,6 +139,10 @@ func _load(fighter_id: StringName) -> void:
 	var release := "blast" if blast_is_body else ("ult" if ult_is_body else "cast")
 	_add(&"release", [release])
 	_add(&"recover", ["ult" if ult_is_body and release != "ult" else "cast"])
+	for animation: StringName in COMBAT:
+		var poses: Array[String] = []
+		poses.assign(COMBAT[animation])
+		_add(animation, poses)
 	_add(&"intro", EXPRESSIONS)
 	var victory := EXPRESSIONS.duplicate()
 	victory.append_array(["front", "back"])
@@ -206,6 +221,9 @@ func _has_extras(animation: StringName) -> bool:
 
 ## Quadro extra usa o apoio do original de onde saiu, para não tremer.
 func _anchor_pose(pose: String) -> String:
+	for prefix in FROM_IDLE:
+		if pose.begins_with(prefix):
+			return "idle"
 	# Preparo do flash que é o próprio flash deformado (mesma moldura) usa o apoio dele.
 	if pose == "flash_a" and _same_canvas(pose, "flash"):
 		return "flash"

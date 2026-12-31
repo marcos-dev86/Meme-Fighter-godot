@@ -18,7 +18,7 @@ func test_stat_passives() -> void:
 	check_near(soldier.energy, 35.0, 0.001, "começa com 35 de energia")
 	check_near(soldier.shield_cost, CombatConfig.SHIELD_COST * 0.6, 0.001, "escudo mais barato")
 	var ninja := sim.fighters[1]
-	check_near(ninja.dash_speed, CombatLibrary.fighter(&"ninja").dash_speed * 1.15, 0.001, "dash mais rápido")
+	check_near(ninja.dash_speed, CombatLibrary.fighter(&"ninja").dash_speed * 1.15 * CombatConfig.MOVE_SPEED_MULT, 0.001, "dash mais rápido")
 	ninja.start_dash(1)
 	check_near(ninja.dash_cooldown, CombatConfig.DASH_COOLDOWN * 0.5, 0.001, "recarrega na metade")
 	var orc := _duel(&"dogge", &"orc").fighters[1]

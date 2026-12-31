@@ -205,7 +205,7 @@ func _log_training(result: HitResult, combo: int) -> void:
 
 ## Conta o golpe para quem acertou (bloqueado não conta) e quebra o combo de quem apanhou.
 func _count_combo(result: HitResult) -> int:
-	if result.blocked or result.dealt <= 0.0:
+	if result.blocked or result.dealt <= 0.0 or result.attack_id == &"dash":
 		return 0
 	var attacker := result.attacker_index
 	combos[1 - attacker].break_combo()
