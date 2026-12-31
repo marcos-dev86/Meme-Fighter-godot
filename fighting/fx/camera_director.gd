@@ -17,6 +17,8 @@ const SHAKE_TIME := 0.14
 
 var reduce := false
 var light := false
+## Enquadramento atual (mundo -> tela); os efeitos de golpe e nocaute se somam por cima.
+var base := Transform2D.IDENTITY
 var rng := RandomNumberGenerator.new()
 var _kick_age := -1.0
 var _kick_amount := 0.0
@@ -86,7 +88,7 @@ func step(real_delta: float) -> void:
 	_shake_left = maxf(0.0, _shake_left - real_delta)
 
 
-## Transformação do mundo (arena 1280x720) neste quadro.
+## Transformação mundo -> tela neste quadro.
 func world_transform() -> Transform2D:
 	var kick_zoom := 0.0
 	if _kick_age >= 0.0:
@@ -105,6 +107,8 @@ func world_transform() -> Transform2D:
 	if ko_zoom_amount < kick_zoom:
 		focus = _kick_focus
 	var zoom := 1.0 + kick_zoom + ko_zoom_amount
+	# Os focos chegam em coordenadas do mundo; o efeito é aplicado sobre a tela já enquadrada.
+	focus = base * focus
 	var middle := Vector2(CombatConfig.ARENA_SIZE) * 0.5
 	var offset := Vector2.ZERO
 	if _shake_left > 0.0:
@@ -113,4 +117,4 @@ func world_transform() -> Transform2D:
 	var shift := (middle - focus) * (zoom - 1.0) if zoom > 1.0 else Vector2.ZERO
 	var result := Transform2D(roll, Vector2(zoom, zoom), 0.0, Vector2.ZERO)
 	result.origin = middle + shift + offset - result.basis_xform(middle)
-	return result
+	return result * base

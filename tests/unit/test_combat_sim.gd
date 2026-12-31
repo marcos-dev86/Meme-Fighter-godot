@@ -31,7 +31,7 @@ func test_walk_jump_and_bounds() -> void:
 	check_eq(player.state, &"walk", "estado andando")
 	sim.set_held(0, true, false, false)
 	_run(sim, 4.0)
-	check_near(player.position.x, 50.0, 0.01, "limite esquerdo")
+	check_near(player.position.x, CombatConfig.BOUND_LEFT, 0.01, "limite esquerdo")
 	sim.set_held(0, false, false, false)
 	sim.command(0, &"jump")
 	_run(sim, 0.2)
@@ -256,7 +256,7 @@ func test_cpu_fights_to_the_end_at_every_level() -> void:
 			sim.step(STEP, STEP)
 			steps += 1
 			for fighter in sim.fighters:
-				inside = inside and fighter.position.x > -40.0 and fighter.position.x < 1320.0
+				inside = inside and fighter.position.x > CombatConfig.BOUND_LEFT - 90.0 and fighter.position.x < CombatConfig.BOUND_RIGHT + 90.0
 		check_eq(sim.phase, BattleSim.MATCH_END, "CPU x CPU termina (%s)" % level)
 		check(inside, "ninguém sai da arena (%s)" % level)
 		check(not _hits.is_empty(), "houve golpes (%s)" % level)

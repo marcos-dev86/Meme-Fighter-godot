@@ -30,6 +30,7 @@ O teste `tests/data/test_assets_ledger.gd` confere que todas as pastas de assets
 | `assets/legacy-art/` | 42 | autoral-confirmado | Conteúdo visual/sonoro de interface informado pelo desenvolvedor como criado por ele manualmente ou por scripts e enviado no pacote assets.zip. |
 | `assets/npc-portraits/` | 10 | autoral-confirmado | Conteúdo visual/sonoro de interface informado pelo desenvolvedor como criado por ele manualmente ou por scripts e enviado no pacote assets.zip. |
 | `assets/npc-walk/` | 33 | autoral-confirmado | Conteúdo visual/sonoro de interface informado pelo desenvolvedor como criado por ele manualmente ou por scripts e enviado no pacote assets.zip. |
+| `assets/stage-layers/` | 71 | autoral-confirmado | Camadas de Parallax dos cenários, geradas por tools/art/make_stage_layers.py a partir do gerador autoral make_stages.py (stage13 é recorte da pintura já existente). |
 | `assets/npcs/` | 33 | autoral-confirmado | Conteúdo visual/sonoro de interface informado pelo desenvolvedor como criado por ele manualmente ou por scripts e enviado no pacote assets.zip. |
 | `assets/scenes/` | 20 | autoral-confirmado | Conteúdo visual/sonoro de interface informado pelo desenvolvedor como criado por ele manualmente ou por scripts e enviado no pacote assets.zip. |
 | `assets/sea/` | 52 | autoral-confirmado | Conteúdo visual/sonoro de interface informado pelo desenvolvedor como criado por ele manualmente ou por scripts e enviado no pacote assets.zip. |

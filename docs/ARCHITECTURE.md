@@ -241,3 +241,13 @@ Medidor de desempenho em tela (`F3`), equivalente ao `PerfMeter` do original, na
 ## 17. Estratégia de testes (resumo; detalhes em `TESTING.md`)
 
 Lógica pura testada sem cena (dano, dificuldade, grafo de missões, retorno do cassino); cenas por *smoke test* (carrega e roda alguns quadros em modo *headless*); dados por validador; conferência manual por checklist de cada fase.
+
+## Câmera, limites e cenários (dez/2026)
+
+- `StageCamera` (`fighting/fx/stage_camera.gd`) segue o ponto médio dos lutadores. O zoom vai de 1,18 (360 px ou menos entre os centros) a 1,0 (700 px) e 0,82 (1150 px ou mais), com suavização e zona morta. A base da tela fica presa em y=720; nos pulos a câmera sobe no máximo 80 px. Ajustes em `data/stages/stage_camera.tres`.
+- `CameraDirector` continua cuidando de pancada, tremor e zoom de nocaute, somados por cima via `base`.
+- Limites em `CombatConfig`: caminhada de -320 a 1600, cenário visual de -640 a 1920, distância máxima de 1150 px entre os centros (`ArenaRules.leash`). A tela lógica segue 1280x720.
+- `ArenaView` desenha camadas com fatores: céu 0,05; nuvens 0,12 (derivam); ilhas 0,22; fundo 0,32; meio 0,62; chão 1,0; frente 1,3. `Parallax2D` não foi usado porque depende de `Camera2D`.
+- `StageAmbience` anima aves, torcida (`assets/npc-walk`), fumaça, moinho, bandeirolas, barcos, água, fogo, luzes, cristais, névoa e clima. `reduce_fx` desliga o clima; `light_mode` reduz a quantidade.
+- Camadas geradas por `tools/art/make_stage_layers.py` (cenários 1 a 12 redesenhados em 2560x720; o 13 mantém a pintura, espelhada nas laterais). As miniaturas `stage1..12.webp` foram regeneradas a partir das novas camadas.
+- `StageRig` junta cenário e câmera para a `BattleScreen`.

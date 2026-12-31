@@ -46,3 +46,9 @@ Importação do protótipo, `--check-only`, execução e fumaça de todas as tel
 ### Fase 2 — revisão atual
 
 A Godot 4.8.x não está instalada neste ambiente de edição. Portanto, a importação do projeto, a execução do runner e a validação visual/runtime permanecem pendentes. Foram adicionados testes para compra de aparência, bloqueio de lutadores, saldo insuficiente, recompensa de conquistas, migração de cores antigas, consistência de favoritos/apelidos/níveis, destaques do perfil, opções PC de áudio/vídeo, eventos reais de pausa/idioma e foco por teclado/controle. Verificações estáticas locais confirmaram: JSON válido; 136 IDs únicos, cada um com condição e ícone; 11 conquistas secretas; 58 avatares com 58 entradas no catálogo de preços; cinco idiomas com 1.012 chaves cada; oito poses-base presentes para os 17 lutadores; ausência de controles virtuais de combate; e 74 áudios mantidos para revisão individual. Os 1.348 assets foram comparados por SHA-256 com a revisão 02 anterior: nenhum arquivo visual ou sonoro foi acrescentado, removido ou alterado. Os testes GDScript novos ainda precisam ser executados na Godot 4.8.x; verificações estáticas não substituem o parser nem a execução da engine. O teste de limite de tamanho mantém exceção explícita para o agregado `autoload/profile_data.gd` (máximo 540 linhas), que segue com 496 linhas.
+
+## Câmera e cenários (30/12/2026, Godot 4.8 estável)
+
+- Automatizado: `godot --headless --path . --script res://tests/run_tests.gd` com 156 testes e 0 falhas (novos em `tests/unit/test_stage_camera.gd`).
+- Visual: capturas da batalha real em display virtual (OpenGL por software) nos cenários 1, 2, 9 e 10.
+- Não testado: partida jogada com teclado ou controle, desempenho em hardware real e os demais cenários dentro da batalha.

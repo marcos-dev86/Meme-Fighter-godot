@@ -5,8 +5,15 @@ extends RefCounted
 ## a simulação multiplica por frame_scale = delta * 60.
 
 const ARENA_SIZE := Vector2(1280, 720)
-const BOUND_LEFT := 50.0
-const BOUND_RIGHT := 1230.0
+## Limites de movimento (onde os lutadores andam). A tela mostra 1280 por vez; a câmera acompanha.
+const BOUND_LEFT := -320.0
+const BOUND_RIGHT := 1600.0
+## Largura visual do cenário: maior que a área de movimento, para nunca aparecer borda.
+const STAGE_LEFT := -640.0
+const STAGE_RIGHT := 1920.0
+## Distância máxima entre os centros e largura máxima ocupada pelos dois (cabem no zoom mínimo).
+const MAX_SEPARATION := 1150.0
+const MAX_EXTENT := 1500.0
 const SPAWN_P1_X := 200.0
 const SPAWN_P2_X := 900.0
 

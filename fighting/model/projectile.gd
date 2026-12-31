@@ -39,4 +39,4 @@ func hitbox() -> Rect2:
 
 
 func is_gone() -> bool:
-	return position.x < -size.x or position.x > CombatConfig.ARENA_SIZE.x + size.x
+	return position.x < CombatConfig.BOUND_LEFT - size.x or position.x > CombatConfig.BOUND_RIGHT + size.x

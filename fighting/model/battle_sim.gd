@@ -147,10 +147,12 @@ func _step_fight(delta: float) -> void:
 		else:
 			brains[index].tick(fighters[index], fighters[1 - index], delta, projectiles.threatens(index, fighters[index]))
 	_step_cpu_items(delta)
+	var before := Vector2(fighters[0].position.x, fighters[1].position.x)
 	for fighter in fighters:
 		fighter.update(delta)
 		fighter.clamp_to_arena()
-	_separate()
+	ArenaRules.leash(fighters[0], fighters[1], before)
+	ArenaRules.separate(fighters[0], fighters[1])
 	_check_phase_two()
 	_announce_actions()
 	for index in 2:
@@ -186,19 +188,6 @@ func _step_cpu_items(delta: float) -> void:
 	var slot := items[1].cpu_choice(fighters[1], rng)
 	if slot >= 0:
 		use_item(1, slot)
-
-
-## Os corpos não se atravessam (só conta a sobreposição horizontal, como no protótipo).
-func _separate() -> void:
-	var first := fighters[0].hurtbox()
-	var second := fighters[1].hurtbox()
-	var overlap := minf(first.end.x, second.end.x) - maxf(first.position.x, second.position.x)
-	if overlap <= 0.0:
-		return
-	var push := overlap * 0.5 + CombatConfig.SEPARATION_MARGIN
-	var side := -1.0 if fighters[0].position.x < fighters[1].position.x else 1.0
-	fighters[0].position.x += side * push
-	fighters[1].position.x -= side * push
 
 
 ## A fase 2 é do adversário controlado pela CPU. No modo 2 jogadores daria vantagem só ao P2.

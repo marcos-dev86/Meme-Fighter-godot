@@ -57,3 +57,7 @@ Projeto: **porte e melhoria do Meme Fighter RPG (React Native/Expo) para a Godot
 - Chefes e Torre agora liberam o lutador para compra (`fighters_earned`); a compra com diamantes o torna jogável, como no original.
 - Pendente: mundo aberto. Sem ele as missões de história não avançam e várias categorias do Progresso ficam zeradas. Lojas, inventário e Pontos de Poder seguem pendentes.
 - Torre (com ranking local), Status, Árvore de Habilidades (consulta), Opções, música e sons de menu seguem o original. A árvore vem de `data/skill_trees.json`; aprender habilidades ainda depende de níveis e efeitos de combate.
+
+## Parte 1: câmera e cenários (dez/2026)
+
+Concluído: câmera dinâmica com zoom, limites maiores, 12 cenários largos com Parallax e elementos animados, sprites base restaurados. Pendente: Parte 2 (velocidade, dash, agachamento) e Parte 3 (escudo).

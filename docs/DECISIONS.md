@@ -91,3 +91,7 @@ As interfaces (luta, escolha de item, HUD etc.) devem ficar **idênticas ou o ma
 4. **"Projeto Godot" na Fase 1** e **"telas" na Fase 2**: como já existe um protótipo, a Fase 1 vira "fundação sobre o protótipo" e a Fase 2 vira "migrar e aprimorar as telas" (ver `ROADMAP.md`).
 5. **"Estrutura inicial do projeto" na Fase 0**: entregue como estrutura **atual + alvo + mapa de migração** (`ARCHITECTURE.md` §3), sem criar pastas vazias.
 6. **Fase 0 só com documentação**: respeitado. O código do protótipo vai na entrega **sem nenhuma alteração** (hashes conferidos), porque o ZIP precisa abrir direto na Godot.
+
+## Sprites base restaurados (dez/2026)
+
+O commit `4168c30` apagou `assets/sprites-v2/<lutador>/` de 14 lutadores. O código carrega essas pastas primeiro (retrato, idle e golpes), então elas foram recuperadas do histórico. Não apagar a pasta inteira: ver `PNGS_SEM_USO.md`.
