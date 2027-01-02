@@ -29,6 +29,9 @@ var _shots := ProjectileView.new()
 var _inputs: Array[PlayerInput] = []
 var _menu: BattleMenu
 var _paused := false
+## Abertura cinematográfica antes da luta; só o Versus a liga (scripts/main.gd).
+var play_intro := false
+var _intro: VersusCutscene
 var _ended := false
 
 
@@ -118,6 +121,33 @@ func _build_match() -> void:
 	sim.start()
 	_stage.bind(sim)
 	_stage.apply(sim, _presenter.camera, _world, 0.0)
+	if play_intro:
+		_start_intro()
+
+
+## A simulação fica parada até a cena terminar (ou ser pulada).
+func _start_intro() -> void:
+	var script := VersusDialogues.lines_for(setup.player_id, setup.opponent_id, language)
+	if script.is_empty():
+		return
+	var hidden: Array[CanvasItem] = [_hud, _presenter.announcer]
+	hidden.append_array(_combo_views)
+	_intro = VersusCutscene.new()
+	_intro.setup(_presenter.views, fighter_names, _world, _stage, _presenter.audio, hidden, script)
+	_intro.finished.connect(_end_intro)
+	_intro.start(_frame, str(translate.call("cutscene_skip")), str(translate.call("cutscene_next")),
+			bool(Settings.get_value("game", "reduce_fx")))
+
+
+func _end_intro() -> void:
+	_intro = null
+	for input in _inputs:
+		input.forget_taps()
+	_stage.apply(sim, _presenter.camera, _world, 0.0)
+
+
+func intro_playing() -> bool:
+	return _intro != null
 
 
 func _build_hud(reduce: bool, light: bool) -> void:
@@ -180,6 +210,9 @@ func _process(delta: float) -> void:
 
 ## Um quadro da luta. Separado do _process para os testes e capturas controlarem o tempo.
 func advance(real_delta: float) -> void:
+	if _intro != null:
+		_intro.step(real_delta)
+		return
 	for input in _inputs:
 		input.poll(sim)
 	var scaled := real_delta * _presenter.time_scaler.step(real_delta)
@@ -200,6 +233,10 @@ func advance(real_delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if sim == null:
+		return
+	if _intro != null:
+		_intro.handle(event)
+		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed(InputActions.PAUSE) and not event.is_echo():
 		get_viewport().set_input_as_handled()

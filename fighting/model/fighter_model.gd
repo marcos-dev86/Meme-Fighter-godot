@@ -66,7 +66,7 @@ func can_act() -> bool:
 
 
 func can_dash() -> bool:
-	return can_act() and grounded and dash_cooldown <= 0.0 and not status.has(&"freeze")
+	return can_act() and (grounded or air.can_dash()) and dash_cooldown <= 0.0 and not status.has(&"freeze")
 
 
 func walk(direction: int, frame_scale: float) -> void:
@@ -137,10 +137,21 @@ func _finish_stand(action: StringName) -> void:
 func jump() -> bool:
 	if _can_queue():
 		return request_stand(&"jump")
-	if not can_act() or not grounded:
+	if not grounded:
+		return _air_jump()
+	if not can_act():
 		return false
 	velocity_y = -CombatConfig.JUMP_POWER
 	grounded = false
+	return true
+
+
+## Segundo pulo no ar (só Versus).
+func _air_jump() -> bool:
+	if not air.can_jump() or not can_act():
+		return false
+	air.jump_used = true
+	velocity_y = -CombatConfig.JUMP_POWER * CombatConfig.AIR_JUMP_RATIO
 	return true
 
 
@@ -151,6 +162,9 @@ func start_dash(direction: int) -> bool:
 		return request_stand(&"dash_right" if direction >= 0 else &"dash_left")
 	if not can_dash():
 		return false
+	if not grounded:
+		air.dash_used = true
+		velocity_y = 0.0
 	dash_hit = false
 	dash_time = CombatConfig.DASH_DURATION
 	dash_cooldown = CombatConfig.DASH_COOLDOWN * perks.dash_cooldown_mult
@@ -226,6 +240,7 @@ func reset_for_round(spawn_x: float, feet_y: float, look: int) -> void:
 	dash_recover = 0.0
 	dash_contact = false
 	crouch.reset()
+	air.land()
 	hit_flash = 0.0
 	react_time = 0.0
 	react_power = 0.0
@@ -246,7 +261,13 @@ func update(delta: float) -> void:
 		hitstun = maxf(0.0, hitstun - delta)
 		if hitstun <= 0.0 and not is_ko and not shielding:
 			set_state(&"idle")
-	_apply_gravity(frame_scale)
+	# Dash aéreo (só Versus): voa reto, sem gravidade, enquanto dura.
+	if dash_time > 0.0 and not grounded:
+		velocity_y = 0.0
+	else:
+		_apply_gravity(frame_scale)
+	if grounded:
+		air.land()
 	dash_contact = false
 	dash_recover = maxf(0.0, dash_recover - delta)
 	if is_ko:

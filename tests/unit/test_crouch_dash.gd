@@ -143,6 +143,6 @@ func test_every_fighter_has_the_new_frames() -> void:
 		if CombatLibrary.is_story_boss(id):
 			continue
 		var frames := FighterSprites.load_for(id).frames
-		for pair: Array in [[&"crouch_start", 2], [&"crouch", 2], [&"crouch_walk", 4], [&"crouch_kick", 3], [&"stand_up", 2], [&"dash_end", 1]]:
+		for pair: Array in [[&"crouch_start", 2], [&"crouch", 2], [&"crouch_walk", 4], [&"crouch_kick", 3], [&"stand_up", 2], [&"dash_end", 2]]:
 			check_eq(frames.get_frame_count(pair[0]) if frames.has_animation(pair[0]) else 0, pair[1], "%s: %s" % [id, pair[0]])
 		check(frames.get_frame_count(&"dash") >= 6, "%s: dash com mais quadros" % id)

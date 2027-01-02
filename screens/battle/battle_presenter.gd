@@ -154,6 +154,7 @@ func _on_hit(result: HitResult) -> void:
 	var effect: Array = EFFECT_SIZES[result.kind]
 	EffectSprite.spawn(effects, str(effect[0]), result.point, float(effect[1]), result.direction < 0)
 	if result.blocked:
+		views[1 - result.attacker_index].shield_impact(result.point)
 		particles.block_sparks(result.point, result.direction)
 	else:
 		particles.impact(result.point, result.direction, result.kind)

@@ -19,11 +19,12 @@ sys.path.insert(0, HERE)
 sys.dont_write_bytecode = True
 from rig import PAD_SIDE, PAD_TOP, Rig  # noqa: E402
 from rig_data import RIGS  # noqa: E402
+from dash_effects import decorate  # noqa: E402
 
 # Chefes do modo história não são lutadores jogáveis: não recebem estes quadros.
 STORY_BOSSES = ("green_dragon", "ice_dragon", "shadow_dragon", "sea_beast")
 
-PAD = 80  # folga lateral (igual dos dois lados, para o apoio dos pés continuar no mesmo lugar)
+PAD = 110  # folga lateral (igual dos dois lados, para o apoio dos pés continuar no mesmo lugar)
 
 
 def load(fighter, pose):
@@ -226,6 +227,14 @@ def frames_for(fighter):
         out["dash_in2"] = warp(idle, 0.34, 28 * unit, step=10 * unit)
         out["dash_out1"] = warp(idle, 0.30, -16 * unit, step=8 * unit)
         out["dash_out2"] = warp(idle, 0.10, -6 * unit)
+    out["dash_out3"] = pad(idle)
+    # Dash aéreo (só Versus): pernas recolhidas, corpo inclinado, sem poeira de chão.
+    for index, (k, lean) in enumerate(((0.45, 22), (0.55, 26)), 1):
+        name = "airdash_%d" % index
+        out[name] = decorate(fighter, warp(idle, k, lean * unit), name, bbox(warp(idle, k, lean * unit)))
+    # Entrada com poeira e energia; saída com tudo se espalhando.
+    for name in [n for n in out if n.startswith("dash_")]:
+        out[name] = decorate(fighter, out[name], name, bbox(out[name]))
     return out
 
 

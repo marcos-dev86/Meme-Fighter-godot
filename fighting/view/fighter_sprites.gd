@@ -45,10 +45,13 @@ const COMBAT: Dictionary[StringName, Array] = {
 	&"crouch_walk": ["cwalk_1", "cwalk_2", "cwalk_3", "cwalk_4"],
 	&"crouch_kick": ["ckick_1", "ckick_2", "ckick_3"],
 	&"stand_up": ["crouch_1", "crouch_0"],
-	&"dash_end": ["dash_out2"],
+	&"dash_end": ["dash_out2", "dash_out3"],
+	&"air_dash": ["airdash_1", "airdash_2"],
+	# Abertura do Versus: pares fechada/aberta (neutra, séria, orgulhosa) e o grito.
+	&"face": ["exp1", "exp1_a", "exp3", "exp3_a", "exp4", "exp4_a", "exp2"],
 }
 ## Quadros desenhados a partir do idle: usam o apoio dele.
-const FROM_IDLE: Array[String] = ["crouch_", "cwalk_", "ckick_", "dash_in", "dash_out"]
+const FROM_IDLE: Array[String] = ["crouch_", "cwalk_", "ckick_", "dash_in", "dash_out", "airdash_"]
 const EXPRESSIONS: Array[String] = ["exp1", "exp2", "exp3", "exp4"]
 ## Faixa de baixo da imagem usada para achar o centro dos pés.
 const FEET_BAND := 0.14

@@ -119,3 +119,14 @@ func update(delta: float, health: float, final_round: bool, combo: int, knockout
 	_music_gain = lerpf(_music_gain, gain, 1.0 - exp(-delta / tau))
 	_music.pitch_scale = _music_rate
 	_music.volume_db = linear_to_db(maxf(0.05, _music_gain))
+
+
+## Abaixa a música enquanto alguém fala; 1.0 volta ao normal.
+func set_duck(factor: float) -> void:
+	if _music != null:
+		_music.volume_db = linear_to_db(maxf(0.05, _music_gain * factor))
+
+
+## Faz o relógio andar fora da luta (abertura), para o mesmo som poder tocar de novo.
+func idle(delta: float) -> void:
+	_clock += delta

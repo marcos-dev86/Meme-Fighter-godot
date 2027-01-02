@@ -39,6 +39,8 @@ var phase := 1
 var base_procs: Array[Dictionary] = []
 var perks := FighterPerks.new()
 var crouch := CrouchState.new()
+## Pulo duplo e dash aéreo: só o Versus liga (ver air_moves.gd).
+var air := AirMoves.new()
 ## Botões segurados que só valem quando o lutador terminar de levantar.
 var shield_wanted := false
 var charge_wanted := false

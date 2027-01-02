@@ -2017,6 +2017,7 @@ func _open_battle() -> void:
 	]
 	battle_screen = BATTLE_SCENE.instantiate() as BattleScreen
 	battle_screen.configure(setup, _t, lang, names)
+	battle_screen.play_intro = setup.is_versus()
 	battle_screen.paused.connect(_on_battle_paused)
 	battle_screen.match_recorded.connect(_on_match_recorded)
 	battle_screen.finished.connect(_on_battle_finished, CONNECT_DEFERRED)

@@ -65,3 +65,11 @@ Concluído: câmera dinâmica com zoom, limites maiores, 12 cenários largos com
 ## Parte 2: velocidade, dash e agachamento (dez/2026)
 
 Concluído: velocidade 25% maior, dash com mais quadros e dano pequeno, agachamento completo para os 14 lutadores, teclas do escudo. Pendente: Parte 3 (efeitos visuais do escudo com `escudo.gif`).
+
+## Parte 3: escudo e finalização (dez/2026)
+
+Concluído: escudo animado com o GIF, impacto de bloqueio, entrada e saída do dash com poeira e energia. Falta o teste jogando com teclado e controle.
+
+## Abertura do Versus e movimentos aéreos (jan/2027)
+
+Concluído: cutscene com 105 conversas, expressões refeitas, pulo duplo e dash aéreo no Versus.

@@ -5,6 +5,16 @@ Contexto: este projeto é o **porte e a melhoria do Meme Fighter RPG (React Nati
 Status: **arquitetura-alvo proposta, aguardando aprovação**. Já existe um **protótipo de interface** (21 rotas, só visual) que serve de base (ver `PROTOTYPE_BASELINE.md`); a arquitetura abaixo descreve para onde ele evolui, e a seção 3.2 mostra a estrutura **atual** e o caminho de migração.
 Cada decisão relevante tem um registro em `DECISIONS.md`. Itens marcados **[tentativo]** serão confirmados por medição na fase indicada.
 
+> ## ⚠️ REGRA: pulo duplo e dash aéreo são EXCLUSIVOS DO MODO VERSUS
+>
+> Vale para desenvolvedores e para assistentes de IA. **Não habilite pulo duplo nem dash aéreo em missão, torre, rival, chefe, treino, mundo aberto ou qualquer outro modo**, e não mude a física deles por causa desses golpes.
+>
+> - A lógica está isolada em `fighting/model/air_moves.gd` (`AirMoves`), que nasce **desligado**.
+> - O único ponto que liga é `BattleSim._init`: `fighter.air.enabled = setup.is_versus()`.
+> - `BattleSetup.is_versus()` = `kind == FREE and not training` (Versus contra CPU ou a dois).
+> - A IA só usa os golpes aéreos com `air.enabled`; fora disso não consome sorteios.
+> - A trava é testada em `tests/unit/test_versus_air.gd`. Mudar essa regra exige pedido explícito do dono do projeto.
+
 ## 1. Princípios
 
 1. **Um único projeto Godot** para PC e, depois, mobile. Diferenças de plataforma isoladas em uma camada fina.
@@ -263,3 +273,19 @@ Lógica pura testada sem cena (dano, dificuldade, grafo de missões, retorno do 
 - **Alturas (`AttackDef.level`):** `high` (golpe rápido) termina a 70% da altura do atacante, limitado a 75% da do alvo; `mid` (gancho) cobre o corpo; `low` (chute) cobre os 25% de baixo. A SUPER segue a trajetória do projétil. Atacante bem mais baixo que o alvo ainda acerta agachado com o golpe rápido (geometria).
 - **Chefes do modo história** (`CombatLibrary.STORY_BOSSES`) não agacham.
 - Quadros gerados por `tools/art/make_combat_frames.py`. `FighterCore` guarda dados e dano; `FighterModel`, comandos.
+
+## Escudo e efeitos do dash (dez/2026)
+
+- **Escudo (`ShieldFx`):** usa o `escudo.gif` (128x128, 10 quadros de 90 ms, igual ao do projeto Expo), convertido sem perdas em `assets/effects/shield/escudo_sheet.png` por `tools/art/make_shield_sheet.py`. Fases: forma (0,14 s), ativo, dissipa (0,18 s). Só segue `model.shielding`; as regras de defesa não mudaram. Sem energia para bloquear, fica avermelhado e falha. O impacto (ondulação, faíscas e tremor) dispara uma vez por golpe bloqueado.
+- **Dash, entrada e saída:** os quadros `dash_in1/2` e `dash_out1/2/3` têm poeira e energia na cor de `data/combat/dash_colors.json`. `DashFx` soma rastro, anel no chão, poeira e faíscas em coordenadas do mundo. Arranque ocupa o primeiro terço dos 0,18 s; a freada visual (`dash_end`, 0,16 s) não trava comandos.
+- `reduce_fx` corta rastro, anel e tremor; `light_mode` reduz partículas.
+
+## Abertura do Versus e movimentos aéreos (jan/2027)
+
+- **Quando toca:** só no Versus (`main.gd` define `BattleScreen.play_intro = setup.is_versus()`), inclusive na revanche. Enquanto toca, a simulação não avança; HUD e narrador ficam escondidos.
+- **Peças:** `screens/versus/versus_cutscene.gd` (linha do tempo, câmera e atuação), `cutscene_overlay.gd` (faixas, caixa de fala, "VS"), `versus_dialogues.gd` e `voice_blips.gd` (bipes sintetizados, no canal de efeitos).
+- **Controles:** golpe, pulo, confirmar ou clique passam a fala; pausa, voltar ou o botão "Pular" encerram a cena.
+- **Diálogos:** `data/versus_dialogues.json`, uma conversa por par (91) e por espelho (14), em pt e en; es, fr e ja mostram o inglês. Falas e personalidades partem das campanhas do `meme-fighter-expo`. Formato: `"a+b": [["0g", "pt", "en"]]` (0 ou 1 = posição na chave; letra = atuação). A chave segue a ordem de `CombatLibrary.FIGHTER_IDS` sem os chefes. O teste exige falas sem repetição.
+- **Ficha de cena:** `data/versus_cast.json` (entrada e voz de cada lutador).
+- **Expressões:** `tools/art/make_cutscene_poses.py` recria `exp1..exp4` e `_a/_b` a partir do idle (mesma altura). Substituem as poses antigas, também na abertura do round e na vitória.
+- **Movimentos aéreos (só Versus):** um pulo extra (85% da força) e um dash reto por voo; voltam ao pousar. Quadros `airdash_1/2` sem poeira.

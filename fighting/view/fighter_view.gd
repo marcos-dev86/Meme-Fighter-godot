@@ -19,6 +19,17 @@ var mood: StringName = &""
 var _pose := Node2D.new()
 var _sprite := AnimatedSprite2D.new()
 var _overlay := Node2D.new()
+var _shield := ShieldFx.new()
+var _dash := DashFx.new()
+var _was_dashing := false
+var _air_jumped := false
+## Direção de cena (abertura do Versus): pose imposta, quadro e deslocamento só visuais.
+var cue: StringName = &""
+var cue_frame := 0
+var cue_offset := Vector2.ZERO
+var cue_scale := Vector2.ONE
+var cue_alpha := 1.0
+var _body_ratio := 0.0
 var _material := ShaderMaterial.new()
 var _clock := 0.0
 var _motion := FighterMotion.new()
@@ -32,8 +43,11 @@ func setup(fighter: FighterModel) -> void:
 	_sprite.sprite_frames = sprites.frames
 	_sprite.material = _material
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_dash.setup(fighter.def.id)
+	add_child(_dash)
 	add_child(_pose)
 	_pose.add_child(_sprite)
+	add_child(_shield)
 	add_child(_overlay)
 	_overlay.draw.connect(_draw_overlay)
 	sync(0.0, 0.0)
@@ -45,6 +59,61 @@ func set_mood(next: StringName) -> void:
 		_mood_clock = 0.0
 
 
+## Estouro no arranque, rastro no impulso e espalhamento na saída.
+func _sync_dash(delta: float) -> void:
+	_dash.reduce = reduce
+	_dash.light = light
+	var dashing := model.dash_time > 0.0 and not model.is_ko
+	var feet := model.feet()
+	var airborne := not model.grounded
+	if model.air.jump_used and not _air_jumped:
+		_dash.air_jump(feet, reference_height())
+	_air_jumped = model.air.jump_used
+	if dashing:
+		if not _was_dashing:
+			_dash.start(feet, model.dash_direction, reference_height(), airborne)
+		_dash.trail(delta, feet, model.dash_direction, reference_height(), airborne)
+		_dash.ghost(_sprite.sprite_frames.get_frame_texture(_sprite.animation, _sprite.frame),
+				feet + _sprite.position, _sprite.offset, _sprite.scale, _sprite.flip_h)
+	elif _was_dashing:
+		_dash.stop(feet, model.dash_direction, reference_height(), airborne)
+	_was_dashing = dashing
+	_dash.advance(delta, position)
+
+
+func dash_particle_count() -> int:
+	return _dash.particle_count()
+
+
+## Altura do desenho (sem a margem vazia do quadro), para a câmera fechar no corpo inteiro.
+func body_height() -> float:
+	if _body_ratio <= 0.0:
+		var idle := sprites.frames.get_frame_texture(&"idle", 0)
+		_body_ratio = float(idle.get_image().get_used_rect().size.y) / idle.get_height()
+	return reference_height() * _body_ratio
+
+
+## Poeira e faíscas na cor do lutador (chegadas e choque da abertura).
+func burst() -> void:
+	_dash.stop(model.feet() + cue_offset, model.facing, reference_height())
+
+
+func clear_cue() -> void:
+	cue = &""
+	cue_offset = Vector2.ZERO
+	cue_scale = Vector2.ONE
+	cue_alpha = 1.0
+
+
+## Bloqueio válido em `point` (coordenadas do mundo).
+func shield_impact(point: Vector2) -> void:
+	_shield.impact(point - position)
+
+
+func shield_phase() -> ShieldFx.Phase:
+	return _shield.phase
+
+
 ## Altura de referência em pixels da arena.
 func reference_height() -> float:
 	return model.height()
@@ -54,10 +123,14 @@ func reference_height() -> float:
 func sync(delta: float, real_delta: float) -> void:
 	_clock += real_delta
 	_mood_clock += delta
-	position = model.feet()
+	position = model.feet() + cue_offset
+	modulate.a = cue_alpha
 	_motion.track(model, delta)
 	var animation := _animation()
 	var frame := _motion.frame(animation, model, sprites, _mood_clock)
+	if cue != &"" and sprites.frame_count(cue) > 0:
+		animation = cue
+		frame = cue_frame % sprites.frame_count(cue)
 	if _sprite.animation != animation:
 		_sprite.animation = animation
 	_sprite.frame = frame
@@ -68,7 +141,13 @@ func sync(delta: float, real_delta: float) -> void:
 	var anchor := sprites.anchor(animation, frame)
 	_sprite.offset = Vector2(anchor if _sprite.flip_h else -anchor, sprites.lift(animation, frame))
 	_apply_pose(animation)
+	_pose.scale *= cue_scale
 	_apply_colors()
+	_sync_dash(delta)
+	_shield.reduce = reduce
+	_shield.light = light
+	_shield.advance(real_delta, model.shielding and not model.is_ko, model.energy >= model.shield_cost,
+			Vector2(model.def.draw_width, reference_height()), model.facing)
 	queue_redraw()
 	_overlay.queue_redraw()
 
@@ -87,7 +166,9 @@ func _animation() -> StringName:
 			return &"cast"
 		return &"release" if model.attack.phase == AttackState.ACTIVE else &"recover"
 	if model.dash_time > 0.0:
-		return &"dash"
+		if model.grounded:
+			return &"dash"
+		return &"air_dash" if sprites.frame_count(&"air_dash") > 0 else FighterMotion.JUMP
 	match model.crouch.stance:
 		CrouchState.Stance.LOWERING:
 			return &"crouch_start"
@@ -180,18 +261,11 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
-## Escudo, efeitos do SUPER e estrelas de atordoamento, na frente do sprite.
+## Efeitos do SUPER e estrelas de atordoamento, na frente do sprite (o escudo é o ShieldFx).
 func _draw_overlay() -> void:
 	var h := reference_height()
 	var w := model.def.draw_width
 	var side := float(model.facing)
-	if model.shielding:
-		var color := Color(0.35, 0.8, 1.0) if model.would_block() else Color(1.0, 0.45, 0.35)
-		var pulse := 0.0 if reduce else sin(_clock * 8.0) * 0.06
-		_overlay.draw_set_transform(Vector2(0, -h * 0.5), 0.0, Vector2(w * 0.5, h * 0.55))
-		_overlay.draw_circle(Vector2.ZERO, 1.0, Color(color, 0.16 + pulse))
-		_overlay.draw_arc(Vector2.ZERO, 1.0, 0.0, TAU, 48, Color(color, 0.8), 0.025)
-		_overlay.draw_set_transform(Vector2.ZERO)
 	if model.attack != null and model.attack.def.id == &"strong" and model.attack.phase == AttackState.ACTIVE:
 		_draw_uppercut_trail(w, h, side)
 	if model.attack != null and model.attack.def.id == &"ultimate" and not model.is_ko:

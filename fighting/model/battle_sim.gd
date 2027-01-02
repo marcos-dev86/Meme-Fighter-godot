@@ -44,6 +44,7 @@ var _held_down: Array[bool] = [false, false]
 var _seen_attacks: Array[AttackState] = [null, null]
 var _seen_grounded: Array[bool] = [true, true]
 var _seen_dash: Array[bool] = [false, false]
+var _seen_air_jump: Array[bool] = [false, false]
 
 
 func _init(battle_setup: BattleSetup, aspects: Vector2, random: RandomNumberGenerator) -> void:
@@ -61,6 +62,9 @@ func _init(battle_setup: BattleSetup, aspects: Vector2, random: RandomNumberGene
 	for index in fighters.size():
 		fighters[index].ability_used.connect(_on_ability_used.bind(index))
 	items = [BattleItems.new(setup.player_items), BattleItems.new(setup.opponent_items)]
+	# EXCLUSIVO DO VERSUS: pulo duplo e dash aéreo (air_moves.gd).
+	for fighter in fighters:
+		fighter.air.enabled = setup.is_versus()
 
 
 func start() -> void:
@@ -222,6 +226,9 @@ func _announce_actions() -> void:
 			else:
 				jumped.emit(index)
 		_seen_grounded[index] = fighter.grounded
+		if fighter.air.jump_used and not _seen_air_jump[index]:
+			jumped.emit(index)
+		_seen_air_jump[index] = fighter.air.jump_used
 
 
 func _register_hit(result: HitResult) -> void:
@@ -280,5 +287,6 @@ func _start_round() -> void:
 	_seen_attacks = [null, null]
 	_seen_grounded = [true, true]
 	_seen_dash = [false, false]
+	_seen_air_jump = [false, false]
 	projectiles.clear()
 	round_started.emit(round_number)

@@ -40,6 +40,7 @@ func tick(me: FighterModel, foe: FighterModel, delta: float, incoming: bool = fa
 	var distance := absf(me.position.x - foe.position.x)
 	var swinging := foe.attack != null and not foe.attack.def.projectile and foe.attack.phase != AttackState.RECOVERY
 	var threatened := incoming or (swinging and distance < THREAT_RANGE)
+	_air(me, foe, distance, delta)
 	if _duck(me, foe, distance, swinging and distance < THREAT_RANGE, delta):
 		return
 	if incoming and me.energy < me.shield_cost and rng.randf() < float(params["shield"]):
@@ -61,6 +62,16 @@ func tick(me: FighterModel, foe: FighterModel, delta: float, incoming: bool = fa
 		me.walk(_move_direction, delta * 60.0)
 	else:
 		me.stop_walking()
+
+
+## Só no Versus (air.enabled). Fora dele não faz nada e não consome sorteios.
+func _air(me: FighterModel, foe: FighterModel, distance: float, delta: float) -> void:
+	if not me.air.enabled or me.grounded:
+		return
+	if me.air.can_dash() and distance > DASH_RANGE and rng.randf() < float(params["aggression"]) * delta * 4.0:
+		me.start_dash(1 if foe.position.x > me.position.x else -1)
+	elif me.air.can_jump() and me.velocity_y > 0.0 and rng.randf() < float(params["aggression"]) * delta * 2.0:
+		me.jump()
 
 
 ## Contra golpe alto a CPU às vezes se abaixa e responde com o chute baixo.

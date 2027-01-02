@@ -1,0 +1,8 @@
+{
+  "dogge": ["#fff2a8", "#ffb02a"], "gadigago": ["#ffe08a", "#ff7a1a"], "orc": ["#e4ff9a", "#63d22f"],
+  "soldier": ["#ffd9d0", "#e0404a"], "dogking": ["#f0b8ff", "#a62ad6"], "tank": ["#fff0b0", "#ff8a1f"],
+  "ninja": ["#e8e0ff", "#8a70c8"], "mystic": ["#ffc0f8", "#d838d8"], "troll_face": ["#ffffff", "#aeb6c8"],
+  "cara_tranquilo": ["#c8f4ff", "#1e90ff"], "sahur": ["#ffe6a0", "#ff9420"], "sahur_god": ["#fffbe0", "#ffc72a"],
+  "sahur_evil": ["#ffb0a8", "#e81c28"], "poseidon": ["#c0f0ff", "#2a8cff"], "green_dragon": ["#d8ffb0", "#4cc040"],
+  "ice_dragon": ["#e8fbff", "#6cc8ff"], "shadow_dragon": ["#e0c0ff", "#8040d0"], "sea_beast": ["#c8fff0", "#20b0a0"]
+}

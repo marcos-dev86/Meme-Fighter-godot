@@ -1,0 +1,16 @@
+{
+  "dogge": {"entrance": "run", "wave": "triangle", "pitch": 330},
+  "gadigago": {"entrance": "run", "wave": "square", "pitch": 275},
+  "orc": {"entrance": "drop", "wave": "saw", "pitch": 135},
+  "soldier": {"entrance": "walk", "wave": "triangle", "pitch": 235},
+  "dogking": {"entrance": "walk", "wave": "square", "pitch": 165},
+  "tank": {"entrance": "drop", "wave": "saw", "pitch": 105},
+  "ninja": {"entrance": "smoke", "wave": "noise", "pitch": 420},
+  "mystic": {"entrance": "smoke", "wave": "sine", "pitch": 520},
+  "troll_face": {"entrance": "pop", "wave": "square", "pitch": 540},
+  "cara_tranquilo": {"entrance": "walk", "wave": "sine", "pitch": 185},
+  "sahur": {"entrance": "drop", "wave": "drum", "pitch": 150},
+  "sahur_god": {"entrance": "descend", "wave": "sine", "pitch": 690},
+  "sahur_evil": {"entrance": "rise", "wave": "square", "pitch": 120},
+  "poseidon": {"entrance": "rise", "wave": "bubble", "pitch": 300}
+}

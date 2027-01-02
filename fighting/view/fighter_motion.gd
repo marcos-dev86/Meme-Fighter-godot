@@ -65,6 +65,10 @@ func frame(animation: StringName, model: FighterModel, sprites: FighterSprites, 
 			if model.attack == null or model.attack.phase == AttackState.ACTIVE:
 				return 1
 			return 0 if model.attack.phase == AttackState.STARTUP else count - 1
+		&"air_dash":
+			return int(time / 0.08) % count
+		&"dash_end":
+			return clampi(int((1.0 - model.dash_recover / CombatConfig.DASH_RECOVERY_VISUAL) * count), 0, count - 1)
 		&"dash":
 			return dash_frame(1.0 - model.dash_time / CombatConfig.DASH_DURATION, count)
 	if not sprites.extended.has(animation):
@@ -96,15 +100,15 @@ func _original_frame(animation: StringName, model: FighterModel, count: int) -> 
 	return int(model.state_time / CombatConfig.WALK_FRAME_TIME) % count
 
 
-## Dois quadros curtos de arranque, o impulso no meio e a freada no fim.
+## Arranque (um terço), impulso no meio e freada no fim; a duração do movimento não muda.
 static func dash_frame(progress: float, count: int) -> int:
 	if count < 4:
 		return clampi(int(progress * count), 0, count - 1)
-	if progress < 0.18:
-		return 0 if progress < 0.09 else 1
-	if progress >= 0.82:
+	if progress < 0.34:
+		return 0 if progress < 0.17 else 1
+	if progress >= 0.8:
 		return count - 1
-	return clampi(2 + int((progress - 0.18) / 0.64 * (count - 3)), 2, count - 2)
+	return clampi(2 + int((progress - 0.34) / 0.46 * (count - 3)), 2, count - 2)
 
 
 func _paced(time: float, animation: StringName, sprites: FighterSprites) -> float:

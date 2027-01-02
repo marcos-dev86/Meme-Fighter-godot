@@ -28,7 +28,10 @@ func setup(stage: int) -> void:
 	if sky == null:
 		sky = _load(1, "sky")
 		stage = 1
-	_add_fill(sky)
+	_add_fill(sky, 0, Rect2(-1400, -600, 4100, 602))
+	# Extensão do chão, para a câmera da abertura poder descer um pouco.
+	var floor_texture := _load(stage, "ground")
+	_add_fill(floor_texture if floor_texture != null else sky, 179, Rect2(-1400, 718, 4100, 300))
 	_add_texture(sky, 0.05)
 	_add_texture(_load(stage, "clouds"), 0.12, CLOUD_DRIFT)
 	_add_ambience(stage, &"sky", 0.18)
@@ -85,16 +88,17 @@ func _load(stage: int, part: String) -> Texture2D:
 	return load(path) as Texture2D if ResourceLoader.exists(path) else null
 
 
-## Céu acima da imagem, para o zoom para fora e o tremor nunca mostrarem vazio.
-func _add_fill(sky: Texture2D) -> void:
+## Cor lisa além da imagem (a da linha `row` dela), para zoom e tremor nunca mostrarem vazio.
+func _add_fill(texture: Texture2D, row: int, area: Rect2) -> void:
 	var color := Color(0.03, 0.05, 0.1)
-	if sky != null:
-		var image := sky.get_image()
+	if texture != null:
+		var image := texture.get_image()
 		if image.is_compressed():
 			image.decompress()
-		color = image.get_pixel(1, 0)
+		color = image.get_pixel(1, mini(row, image.get_height() - 1))
 	var fill := Polygon2D.new()
-	fill.polygon = PackedVector2Array([Vector2(-1400, -600), Vector2(2700, -600), Vector2(2700, 2), Vector2(-1400, 2)])
+	fill.polygon = PackedVector2Array([area.position, Vector2(area.end.x, area.position.y), area.end,
+			Vector2(area.position.x, area.end.y)])
 	fill.color = color
 	add_child(fill)
 

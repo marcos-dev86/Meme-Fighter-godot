@@ -31,7 +31,7 @@ const DASH_CONTACT_REACH := 14.0
 ## Bloquear um dash gasta só esta fração do custo do escudo.
 const DASH_BLOCK_COST_SCALE := 0.25
 ## Quadro de frenagem depois do dash: só aparência, não trava nenhum comando.
-const DASH_RECOVERY_VISUAL := 0.07
+const DASH_RECOVERY_VISUAL := 0.16
 const CROUCH_START_TIME := 0.08
 const STAND_UP_TIME := 0.12
 ## Altura da área vulnerável agachado, em relação a em pé.
@@ -41,6 +41,8 @@ const CROUCH_SPEED_RATIO := 0.45
 const HIGH_HIT_FLOOR := 0.7
 const HIGH_HIT_TARGET := 0.75
 const LOW_HIT_HEIGHT := 0.25
+## Força do pulo duplo em relação ao primeiro (só Versus).
+const AIR_JUMP_RATIO := 0.85
 const DASH_DURATION := 0.18
 const DASH_COOLDOWN := 0.26
 const DOUBLE_TAP_WINDOW := 0.3

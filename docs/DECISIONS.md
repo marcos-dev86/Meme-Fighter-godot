@@ -99,3 +99,17 @@ O commit `4168c30` apagou `assets/sprites-v2/<lutador>/` de 14 lutadores. O cód
 ## Escudo saiu do "para baixo" (dez/2026)
 
 O escudo usava as mesmas teclas de `move_down` (S no P1; S e seta para baixo sozinho; seta para baixo no P2), o que impede agachar. `Q` estava livre em todas as ações e no código. Novo: P1 e um jogador defendem com `Q`; P2 com `Num4` (mantida) ou `I`. Controle continua no botão de ombro esquerdo.
+
+## Mapeamento final do escudo (dez/2026)
+
+| Jogador | Ação | Antes | Depois |
+|---|---|---|---|
+| Um jogador | `solo_block` | S, seta para baixo, LB | Q, LB |
+| P1 | `p1_block` | S, LB | Q, LB |
+| P2 | `p2_block` | seta para baixo, Num4, LB | Num4, I, LB |
+
+Antes da troca, Q não estava em nenhuma ação; S e seta para baixo também eram `move_down` (S também navega nos menus, sem relação com a luta).
+
+## Movimentos aéreos só no Versus (jan/2027)
+
+Pedido do dono do projeto. Ver o aviso no topo de `ARCHITECTURE.md`. O treino também fica de fora, por ser um modo próprio.

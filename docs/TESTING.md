@@ -58,3 +58,18 @@ A Godot 4.8.x não está instalada neste ambiente de edição. Portanto, a impor
 - Automatizado: 166 testes, 0 falhas (`tests/unit/test_crouch_dash.gd`). Testes antigos de velocidade, quadros do dash e teclas foram atualizados para as regras novas.
 - Visual: batalha real em display virtual, comandos enviados como eventos de botão (golpe alto passando, chute baixo, levantar, gancho, escudo, dash).
 - Não testado: teclado e controle físicos, sensação de jogo e equilíbrio entre lutadores.
+
+## Escudo, dash e lutas completas (31/12/2026)
+
+- Automatizado: 171 testes, 0 falhas (`tests/unit/test_shield_fx.gd` cobre fases, impacto, levantar antes do escudo e efeito do dash).
+- Roteiro avulso (não incluído): 18 lutas completas, uma por personagem, cobrindo os 13 cenários, com pausa. Todas terminaram, sem erro de script.
+- Visual: batalha real em display virtual para escudo (formando, ativo, impacto, dissipando, sem energia) e dash (arranque até o fim).
+- Não testado: teclado e controle físicos, desempenho em hardware real, menus navegados à mão.
+
+## Abertura do Versus, pulo duplo e dash aéreo (01/01/2027)
+
+- Automatizado: 179 testes, 0 falhas (`test_versus_intro.gd`, `test_versus_air.gd`).
+- Fluxo pelo `main.gd` (roteiro avulso): cena aparece no Versus contra CPU e a dois; treino fica sem cena e sem movimentos aéreos.
+- Roteiro avulso: os 105 confrontos rodaram até o fim (11 a 21 s cada) e todas as falas cabem na caixa em pt e en.
+- Visual: cenas completas Dogge x Dog King e Sahur Evil x Sahur God, e o close dos 14 lutadores, em display virtual.
+- Não testado: som ouvido por uma pessoa, ritmo jogando de fato, os demais confrontos vistos do começo ao fim na tela e controle físico.

@@ -45,3 +45,9 @@ func scale_opponent(opponent: FighterModel) -> void:
 	opponent.strong_damage *= damage
 	opponent.ultimate_damage *= damage
 	opponent.status_procs.append_array(extra_procs.duplicate(true))
+
+
+## Luta do menu Versus (contra CPU ou a dois). Treino, missão, torre, rival e chefe ficam de fora.
+## Só ela tem a abertura cinematográfica, o pulo duplo e o dash aéreo.
+func is_versus() -> bool:
+	return kind == FREE and not training
